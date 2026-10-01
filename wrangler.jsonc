@@ -1,0 +1,8 @@
+// Cloudflare Workers static assets: serves the Astro build output. No server code.
+{
+  "name": "fwg",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist"
+  }
+}
