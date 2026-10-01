@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+import Chrome from '../variants/v3/Chrome.astro';
+import Hero from '../variants/v3/Hero.astro';
+import Services from '../variants/v3/Services.astro';
+import About from '../variants/v3/About.astro';
+import Reviews from '../variants/v3/Reviews.astro';
+import Booking from '../variants/v3/Booking.astro';
+import Faq from '../variants/v3/Faq.astro';
+import Footer from '../variants/v3/Footer.astro';
+import { en as t } from '../content/en';
+---
+<Base t={t} variant={3}>
+  <Chrome t={t} />
+  <main class="overflow-x-clip">
+    <Hero t={t} />
+    <Services t={t} />
+    <About t={t} />
+    <Reviews t={t} />
+    <Booking t={t} />
+    <Faq t={t} />
+  </main>
+  <Footer t={t} />
+</Base>

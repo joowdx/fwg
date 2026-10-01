@@ -26,6 +26,8 @@ export const en = {
   hero: {
     eyebrow: 'Cleaning services in Athens',
     title: 'A spotless space, without lifting a finger.',
+    // Word from the title that bold layouts highlight.
+    highlight: 'spotless',
     sub: 'Homes, offices, Airbnbs and yachts cleaned by a trained, reliable team that treats your space like its own.',
     imageAlt: 'Cleaner wiping a window with a microfibre cloth',
   },
@@ -38,6 +40,7 @@ export const en = {
       { key: 'construction', title: 'After construction', body: 'Dust, paint and debris removed so you can move in.', image: '/images/construction.webp', alt: 'Cleaner sweeping a freshly renovated room' },
       { key: 'yacht', title: 'Yacht cleaning', body: 'Interiors detailed and ready for guests on the water.', image: '/images/yacht.webp', alt: 'Polished wooden yacht interior' },
     ],
+    pick: 'Book this',
     moreTitle: 'Also on the list',
     moreHint: 'Tap a service to book it.',
     more: [
@@ -83,6 +86,8 @@ export const en = {
     sub: 'Choose a slot and we will confirm the details with you before the visit.',
     open: 'Open booking page',
     selected: 'Selected',
+    stepService: 'Choose a service',
+    stepSend: 'Send it to us',
     clear: 'Clear selection',
     selectedNote: 'Add it to the booking notes so we come prepared.',
     // Prefilled WhatsApp / Viber text. {service} is replaced with the chosen service.

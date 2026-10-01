@@ -1,0 +1,38 @@
+---
+// Top bar over the hero + floating bottom dock (replaces the nav and mobile bar).
+import { Icon } from 'astro-icon/components';
+import ThemeToggle from '../../components/ThemeToggle.astro';
+import type { Copy } from '../../content/en';
+import { site } from '../../site';
+interface Props { t: Copy }
+const { t } = Astro.props;
+const icons: Record<string, string> = { '#services': 'ph:sparkle-light', '#about': 'ph:users-three-light', '#reviews': 'ph:chat-teardrop-text-light', '#faq': 'ph:question-light' };
+---
+<header class="absolute inset-x-0 top-0 z-30 px-4 pt-5 md:px-8 md:pt-7">
+  <div class="mx-auto flex max-w-[1400px] items-center justify-between text-white">
+    <a href="/v3" class="flex items-center gap-3">
+      <img src="/logo.png" alt="" width="44" height="44" class="size-11 rounded-full ring-2 ring-white/20" />
+      <span class="text-lg font-semibold tracking-tight">Filipino Workers</span>
+    </a>
+    <ThemeToggle label={t.nav.theme} class="!bg-white/10 !text-white ring-1 ring-white/20 backdrop-blur-md" />
+  </div>
+</header>
+
+<nav aria-label="Sections" class="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 md:bottom-6">
+  <div class="flex items-center gap-1 rounded-full bg-[#0a0a0a]/85 p-1.5 text-white shadow-[0_20px_50px_-15px_rgb(0_0_0/0.6)] ring-1 ring-white/10 backdrop-blur-xl">
+    {t.nav.links.map((l) => (
+      <a href={l.href} aria-label={l.label} class="flex h-12 items-center gap-2 rounded-full px-3.5 text-sm text-white/70 transition-colors duration-300 hover:bg-white/10 hover:text-white md:px-4">
+        <Icon name={icons[l.href]} class="size-5" aria-hidden="true" /><span class="hidden md:inline">{l.label}</span>
+      </a>
+    ))}
+    <a href={site.whatsapp} target="_blank" rel="noopener" aria-label={t.cta.whatsapp} class="flex size-12 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white">
+      <Icon name="ph:whatsapp-logo-light" class="size-5" aria-hidden="true" />
+    </a>
+    <a href="#book" class="group ml-1 flex h-12 items-center gap-2 rounded-full bg-accent pl-5 pr-1.5 text-sm font-semibold text-accent-ink transition-transform duration-500 ease-spring active:scale-[0.97]">
+      <span class="hidden sm:inline">{t.cta.book}</span><span class="sm:hidden">Book</span>
+      <span class="flex size-9 items-center justify-center rounded-full bg-black/10 transition-transform duration-500 ease-spring group-hover:rotate-45">
+        <Icon name="ph:arrow-up-right-light" class="size-4" aria-hidden="true" />
+      </span>
+    </a>
+  </div>
+</nav>

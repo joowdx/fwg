@@ -1,0 +1,30 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { Copy } from '../../content/en';
+interface Props { t: Copy }
+const { t } = Astro.props;
+const initials = (n: string) => n.split(' ').map((p) => p[0]).join('');
+---
+<section id="reviews" class="mx-auto grid max-w-[1400px] gap-14 px-4 py-28 md:grid-cols-[1fr_1.1fr] md:items-center md:gap-16 md:px-8 md:py-44">
+  <div>
+    <h2 data-reveal class="text-[clamp(3rem,7vw,6.5rem)] font-semibold uppercase leading-[0.88] tracking-[-0.045em]">{t.reviews.title}</h2>
+    <div data-reveal style="--i:1" class="mt-8 flex items-center gap-1 text-ink" aria-hidden="true">
+      {[0, 1, 2, 3, 4].map(() => <Icon name="ph:star-fill" class="size-7" />)}
+    </div>
+  </div>
+
+  <!-- Reviews as a message thread, a nod to how most clients reach the team. -->
+  <div data-reveal style="--i:1" class="bezel">
+    <div class="core flex flex-col gap-5 p-5 md:p-8">
+      {t.reviews.items.map((r, i) => (
+        <figure data-reveal style={`--i:${i + 2}`} class:list={['flex max-w-[92%] items-end gap-3', i % 2 === 1 && 'flex-row-reverse self-end']}>
+          <span class:list={['flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold', i % 2 === 1 ? 'bg-ink text-bg' : 'bg-accent text-accent-ink']}>{initials(r.name)}</span>
+          <div class:list={['rounded-[1.5rem] px-5 py-4', i % 2 === 1 ? 'rounded-br-md bg-ink text-bg' : 'rounded-bl-md bg-accent-soft']}>
+            <blockquote class="text-lg leading-snug md:text-xl">{r.quote}</blockquote>
+            <figcaption class="mt-3 text-sm opacity-60">{r.name} · {r.role}</figcaption>
+          </div>
+        </figure>
+      ))}
+    </div>
+  </div>
+</section>

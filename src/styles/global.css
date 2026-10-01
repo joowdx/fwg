@@ -67,6 +67,14 @@
 /* Variant 2 (editorial): Geist, same palette. */
 :root[data-variant="2"] { --font-body: "Geist Variable"; }
 
+/* Variant 3 (bold): Outfit, electric lime used only as a fill with black text, so it passes contrast in both themes. */
+:root[data-variant="3"] {
+  --font-body: "Outfit Variable";
+  --accent: #c6f432;
+  --accent-ink: #0a0a0a;
+  --accent-soft: rgb(160 200 20 / 0.14);
+}
+
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 6rem;
