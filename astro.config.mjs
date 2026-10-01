@@ -7,6 +7,15 @@ import icon from 'astro-icon';
 export default defineConfig({
   site: 'https://www.filipinoworkers-greece.com',
   integrations: [icon()],
+  // Old Webador pages forward to the matching section so existing links keep working.
+  redirects: {
+    '/services-assortment': '/#services',
+    '/our-cleaning-services': '/#services',
+    '/about-us': '/#about',
+    '/testimonials': '/#reviews',
+    '/contact': '/#book',
+    '/blog': '/',
+  },
   vite: {
     plugins: [tailwindcss()],
   },

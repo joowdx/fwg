@@ -1,0 +1,58 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { Copy } from '../../content/en';
+import { site } from '../../site';
+interface Props { t: Copy }
+const { t } = Astro.props;
+const hasBooking = Boolean(site.bookingUrl);
+const withText = (base: string, param: string, text: string) => `${base}${base.includes('?') ? '&' : '?'}${param}=${encodeURIComponent(text)}`;
+const options = [
+  { href: withText(site.whatsapp, 'text', t.booking.messageAny), base: site.whatsapp, param: 'text', icon: 'ph:whatsapp-logo-light', label: t.cta.whatsapp, ext: true },
+  { href: withText(site.viber, 'draft', t.booking.messageAny), base: site.viber, param: 'draft', icon: 'ph:chat-circle-dots-light', label: t.cta.viber, ext: false },
+  { href: site.phoneHref, base: undefined, param: undefined, icon: 'ph:phone-light', label: t.cta.call, ext: false },
+];
+---
+<section id="book" data-msg={t.booking.message} data-msg-any={t.booking.messageAny} class="bg-ink text-bg">
+  <div class="mx-auto grid max-w-[1400px] gap-14 px-4 py-24 md:grid-cols-12 md:gap-8 md:px-8 md:py-36">
+    <div data-reveal class="md:col-span-5">
+      <p class="text-sm opacity-60">{t.booking.eyebrow}</p>
+      <h2 class="mt-6 text-5xl font-semibold leading-[0.98] tracking-[-0.045em] text-balance md:text-7xl">{hasBooking ? t.booking.title : t.booking.fallbackTitle}</h2>
+      <p class="mt-8 max-w-[40ch] text-lg leading-relaxed opacity-70">{hasBooking ? t.booking.sub : t.booking.fallbackSub}</p>
+      <div data-selected hidden class="mt-8">
+        <div class="inline-flex items-center gap-4 border border-current/20 py-2 pl-4 pr-2 text-sm">
+          <span><span class="opacity-60">{t.booking.selected}:</span> <strong data-selected-name class="font-medium"></strong></span>
+          <button type="button" data-clear aria-label={t.booking.clear} class="flex size-8 items-center justify-center opacity-60 hover:opacity-100">
+            <Icon name="ph:x-light" class="size-4" aria-hidden="true" />
+          </button>
+        </div>
+        {hasBooking && <p class="mt-3 text-sm opacity-60">{t.booking.selectedNote}</p>}
+      </div>
+    </div>
+
+    <div data-reveal style="--i:1" class="md:col-span-6 md:col-start-7 md:self-end">
+      {hasBooking ? (
+        <>
+          <iframe src={site.bookingUrl} title={t.booking.title} loading="lazy" class="h-[640px] w-full border-0 bg-white"></iframe>
+          <a href={site.bookingUrl} target="_blank" rel="noopener" class="mt-4 inline-flex items-center gap-2 text-sm opacity-70 hover:opacity-100">{t.booking.open}<Icon name="ph:arrow-up-right-light" class="size-4" aria-hidden="true" /></a>
+        </>
+      ) : (
+        <ul class="border-t border-current/20">
+          {options.map((o) => (
+            <li>
+              <a href={o.href} data-msg-base={o.base} data-msg-param={o.param} {...(o.ext ? { target: '_blank', rel: 'noopener' } : {})} class="group flex items-center gap-5 border-b border-current/20 py-7">
+                <Icon name={o.icon} class="size-7 opacity-70" aria-hidden="true" />
+                <span class="flex-1 text-3xl font-medium tracking-tight transition-transform duration-500 ease-spring group-hover:translate-x-2 md:text-4xl">{o.label}</span>
+                <span class="hidden text-sm opacity-60 sm:block">{site.phoneDisplay}</span>
+                <Icon name="ph:arrow-up-right-light" class="size-6 opacity-60 transition-transform duration-500 ease-spring group-hover:-translate-y-1 group-hover:translate-x-1" aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../../scripts/booking';
+</script>

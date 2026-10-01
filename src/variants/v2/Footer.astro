@@ -1,0 +1,21 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { Copy } from '../../content/en';
+import { site } from '../../site';
+interface Props { t: Copy }
+const { t } = Astro.props;
+const year = new Date().getFullYear();
+---
+<footer class="mx-auto max-w-[1400px] px-4 pb-28 md:px-8 md:pb-10">
+  <div class="grid gap-8 border-t border-line pt-10 text-sm sm:grid-cols-2 md:grid-cols-4">
+    <p class="flex items-center gap-2 text-muted"><Icon name="ph:map-pin-light" class="size-4" aria-hidden="true" />{site.city}</p>
+    <a href={site.phoneHref} class="hover:text-accent">{site.phoneDisplay}</a>
+    <a href={`mailto:${site.email}`} class="break-all hover:text-accent">{site.email}</a>
+    <div class="flex gap-6 md:justify-end">
+      <a href={site.facebook} target="_blank" rel="noopener" class="hover:text-accent">Facebook</a>
+      <a href={site.instagram} target="_blank" rel="noopener" class="hover:text-accent">Instagram</a>
+    </div>
+  </div>
+  <p aria-hidden="true" class="mt-16 select-none whitespace-nowrap text-[13.5vw] font-semibold leading-[0.8] tracking-[-0.06em] md:text-[12.4vw] 2xl:text-[172px]">Filipino Workers</p>
+  <p class="mt-8 text-xs text-muted">&copy; {year} {site.name}. {t.footer.rights}</p>
+</footer>

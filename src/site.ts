@@ -13,4 +13,6 @@ export const site = {
   // Google Calendar appointment schedule link (Calendar > Create > Appointment schedule > Share).
   // Leave empty to show the WhatsApp / Viber / call fallback instead.
   bookingUrl: '',
+  // Shows the V1 / V2 / V3 switcher for client review. Set to false before launch.
+  showVariants: true,
 };

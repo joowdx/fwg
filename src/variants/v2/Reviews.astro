@@ -1,0 +1,24 @@
+---
+import type { Copy } from '../../content/en';
+interface Props { t: Copy }
+const { t } = Astro.props;
+const [lead, ...rest] = t.reviews.items;
+---
+<section id="reviews" class="mx-auto max-w-[1400px] px-4 py-24 md:px-8 md:py-36">
+  <h2 class="sr-only">{t.reviews.title}</h2>
+  <figure data-reveal>
+    <blockquote class="max-w-[22ch] text-4xl font-medium leading-[1.08] tracking-[-0.035em] text-balance md:text-7xl">
+      <span class="text-accent">&ldquo;</span>{lead.quote}<span class="text-accent">&rdquo;</span>
+    </blockquote>
+    <figcaption class="mt-10 text-sm"><span class="font-medium">{lead.name}</span> <span class="text-muted">{lead.role}</span></figcaption>
+  </figure>
+  <div class="mt-20 grid gap-10 border-t border-line pt-10 md:grid-cols-12">
+    <p class="text-sm text-muted md:col-span-3">{t.reviews.title}</p>
+    {rest.map((r, i) => (
+      <figure data-reveal style={`--i:${i + 1}`} class="md:col-span-4">
+        <blockquote class="text-xl leading-relaxed tracking-tight">&ldquo;{r.quote}&rdquo;</blockquote>
+        <figcaption class="mt-5 text-sm"><span class="font-medium">{r.name}</span> <span class="text-muted">{r.role}</span></figcaption>
+      </figure>
+    ))}
+  </div>
+</section>

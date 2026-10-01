@@ -1,0 +1,12 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { Copy } from '../../content/en';
+import { site } from '../../site';
+interface Props { t: Copy }
+const { t } = Astro.props;
+---
+<div class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-[1fr_auto_auto] border-t border-line bg-bg md:hidden">
+  <a href="#book" class="flex h-16 items-center justify-center gap-2 bg-accent text-sm font-medium text-accent-ink">{t.cta.book}<Icon name="ph:arrow-down-right-light" class="size-4" aria-hidden="true" /></a>
+  <a href={site.whatsapp} target="_blank" rel="noopener" aria-label={t.cta.whatsapp} class="flex h-16 w-16 items-center justify-center border-l border-line"><Icon name="ph:whatsapp-logo-light" class="size-6" aria-hidden="true" /></a>
+  <a href={site.phoneHref} aria-label={t.cta.call} class="flex h-16 w-16 items-center justify-center border-l border-line"><Icon name="ph:phone-light" class="size-6" aria-hidden="true" /></a>
+</div>

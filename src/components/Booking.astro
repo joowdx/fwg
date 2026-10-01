@@ -59,24 +59,5 @@ const withText = (base: string, param: string, text: string) => `${base}${base.i
 </section>
 
 <script>
-  // Clicking any [data-service] link preselects that service here and prefills WhatsApp / Viber.
-  const section = document.getElementById('book')!;
-  const box = section.querySelector<HTMLElement>('[data-selected]')!;
-  const name = section.querySelector<HTMLElement>('[data-selected-name]')!;
-  const links = section.querySelectorAll<HTMLAnchorElement>('[data-msg-base]');
-
-  const select = (service: string | null) => {
-    box.hidden = !service;
-    name.textContent = service ?? '';
-    const text = service ? section.dataset.msg!.replace('{service}', service) : section.dataset.msgAny!;
-    links.forEach((a) => {
-      const base = a.dataset.msgBase!;
-      a.href = `${base}${base.includes('?') ? '&' : '?'}${a.dataset.msgParam}=${encodeURIComponent(text)}`;
-    });
-  };
-
-  document.querySelectorAll<HTMLElement>('[data-service]').forEach((el) =>
-    el.addEventListener('click', () => select(el.dataset.service!)),
-  );
-  section.querySelector('[data-clear]')!.addEventListener('click', () => select(null));
+  import '../scripts/booking';
 </script>

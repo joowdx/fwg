@@ -1,0 +1,31 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { Copy } from '../../content/en';
+import { site } from '../../site';
+interface Props { t: Copy }
+const { t } = Astro.props;
+---
+<section class="mx-auto max-w-[1400px] px-4 pb-20 pt-14 md:px-8 md:pb-28 md:pt-24">
+  <h1 data-reveal class="max-w-[14ch] text-[clamp(3rem,8.4vw,8.25rem)] font-semibold leading-[0.95] tracking-[-0.045em] text-balance">{t.hero.title}</h1>
+
+  <div class="mt-14 grid gap-10 border-t border-line pt-8 md:mt-20 md:grid-cols-12 md:gap-8">
+    <div data-reveal style="--i:1" class="flex flex-col justify-between gap-10 md:col-span-4">
+      <p class="max-w-[36ch] text-lg leading-relaxed text-muted">{t.hero.sub}</p>
+      <div class="flex flex-wrap gap-3">
+        <a href="#book" class="inline-flex h-14 items-center gap-3 bg-accent px-6 text-[15px] font-medium text-accent-ink transition-transform duration-500 ease-spring active:scale-[0.98]">
+          {t.cta.book}<Icon name="ph:arrow-down-right-light" class="size-5" aria-hidden="true" />
+        </a>
+        <a href={site.whatsapp} target="_blank" rel="noopener" class="inline-flex h-14 items-center gap-3 px-6 text-[15px] font-medium ring-1 ring-line transition-colors duration-300 hover:ring-ink">
+          <Icon name="ph:whatsapp-logo-light" class="size-5" aria-hidden="true" />{t.cta.whatsapp}
+        </a>
+      </div>
+      <dl class="grid grid-cols-2 gap-6 text-sm">
+        <div><dt class="text-muted">{t.hero.eyebrow}</dt><dd class="mt-1 font-medium">{site.city}</dd></div>
+        <div><dt class="text-muted">{t.cta.call}</dt><dd class="mt-1 font-medium"><a href={site.phoneHref} class="hover:text-accent">{site.phoneDisplay}</a></dd></div>
+      </dl>
+    </div>
+    <figure data-reveal style="--i:2" class="md:col-span-8">
+      <img src="/images/hero.webp" alt={t.hero.imageAlt} width="1600" height="900" fetchpriority="high" class="aspect-[4/3] w-full object-cover md:aspect-[16/9]" />
+    </figure>
+  </div>
+</section>

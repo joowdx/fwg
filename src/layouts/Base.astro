@@ -3,8 +3,10 @@ import '../styles/global.css';
 import { site } from '../site';
 import type { Copy } from '../content/en';
 
-interface Props { t: Copy }
-const { t } = Astro.props;
+import VariantSwitcher from '../components/VariantSwitcher.astro';
+
+interface Props { t: Copy; variant?: 1 | 2 | 3 }
+const { t, variant = 1 } = Astro.props;
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -20,14 +22,16 @@ const jsonLd = {
 };
 ---
 <!doctype html>
-<html lang={t.meta.lang}>
+<html lang={t.meta.lang} data-variant={variant}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{t.meta.title}</title>
     <meta name="description" content={t.meta.description} />
     <link rel="canonical" href={site.url} />
-    <link rel="icon" href="/logo.jpg" />
+    {variant !== 1 && <meta name="robots" content="noindex" />}
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
     <meta property="og:type" content="website" />
@@ -48,6 +52,7 @@ const jsonLd = {
   </head>
   <body class="font-sans">
     <slot />
+    {site.showVariants && <VariantSwitcher current={variant} />}
     <script>
       const io = new IntersectionObserver(
         (entries) => entries.forEach((e) => {
