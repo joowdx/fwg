@@ -1,0 +1,52 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { Copy } from '../content/en';
+interface Props { t: Copy }
+const { t } = Astro.props;
+const [home, office, construction, yacht] = t.services.featured;
+// Bento: home (tall) | office, construction (stacked) | yacht (wide) + extras cell.
+const cells = [
+  { item: home, cls: 'md:col-span-3 md:row-span-2', ratio: 'aspect-[4/3] md:aspect-auto md:h-full' },
+  { item: office, cls: 'md:col-span-3', ratio: 'aspect-[16/9]' },
+  { item: construction, cls: 'md:col-span-3', ratio: 'aspect-[16/9]' },
+  { item: yacht, cls: 'md:col-span-4', ratio: 'aspect-[16/9]' },
+];
+---
+<section id="services" class="mx-auto max-w-6xl px-4 py-24 md:px-6 md:py-32">
+  <h2 data-reveal class="text-4xl font-bold tracking-[-0.03em] md:text-5xl">{t.services.title}</h2>
+  <p data-reveal style="--i:1" class="mt-4 max-w-[52ch] text-lg leading-relaxed text-muted">{t.services.sub}</p>
+
+  <div class="mt-14 grid grid-cols-1 gap-4 md:grid-cols-6 md:gap-5">
+    {cells.map(({ item, cls, ratio }, i) => (
+      <a href="#book" data-service={item.title} aria-label={`${t.cta.book}: ${item.title}`} data-reveal style={`--i:${i}`} class:list={['bezel group block transition-transform duration-500 ease-spring active:scale-[0.99]', cls]}>
+        <div class="core relative h-full">
+          <img src={item.image} alt={item.alt} loading="lazy" width="1000" height="667" class:list={['w-full object-cover transition-transform duration-[1.2s] ease-spring group-hover:scale-[1.04]', ratio]} />
+          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0a0a0a]/85 via-[#0a0a0a]/40 to-transparent p-6 pt-20 text-white">
+            <h3 class="flex items-center justify-between gap-4 text-xl font-semibold tracking-tight">
+              {item.title}
+              <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/15 backdrop-blur transition-transform duration-500 ease-spring group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:bg-white group-hover:text-[#0a0a0a]">
+                <Icon name="ph:arrow-up-right-light" class="size-5" aria-hidden="true" />
+              </span>
+            </h3>
+            <p class="mt-1.5 max-w-[40ch] text-sm leading-relaxed text-white/80">{item.body}</p>
+          </div>
+        </div>
+      </a>
+    ))}
+    <article data-reveal style="--i:4" class="bezel md:col-span-2">
+      <div class="core h-full bg-accent-soft p-6">
+        <h3 class="text-lg font-semibold tracking-tight">{t.services.moreTitle}</h3>
+        <p class="mt-1 text-sm text-muted">{t.services.moreHint}</p>
+        <ul class="mt-5 flex flex-wrap gap-2">
+          {t.services.more.map((s) => (
+            <li>
+              <a href="#book" data-service={s} class="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-sm text-ink ring-1 ring-line transition-all duration-300 ease-spring hover:ring-accent hover:text-accent active:scale-[0.97]">
+                {s}<Icon name="ph:arrow-up-right-light" class="size-4 text-accent" aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </article>
+  </div>
+</section>

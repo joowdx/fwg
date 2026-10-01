@@ -1,0 +1,31 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { Copy } from '../content/en';
+import { site } from '../site';
+interface Props { t: Copy }
+const { t } = Astro.props;
+const year = new Date().getFullYear();
+const links = [
+  { href: site.phoneHref, icon: 'ph:phone-light', label: site.phoneDisplay },
+  { href: `mailto:${site.email}`, icon: 'ph:envelope-simple-light', label: site.email },
+  { href: site.facebook, icon: 'ph:facebook-logo-light', label: 'Facebook' },
+  { href: site.instagram, icon: 'ph:instagram-logo-light', label: 'Instagram' },
+];
+---
+<footer class="mx-auto max-w-6xl px-4 pb-28 pt-16 md:px-6 md:pb-12">
+  <div class="flex flex-col gap-10 md:flex-row md:items-end md:justify-between">
+    <div class="flex items-center gap-3">
+      <img src="/logo.jpg" alt="" width="48" height="48" class="size-12 rounded-full" loading="lazy" />
+      <div>
+        <p class="font-bold tracking-tight">{site.name}</p>
+        <p class="flex items-center gap-1 text-sm text-muted"><Icon name="ph:map-pin-light" class="size-4" aria-hidden="true" />{site.city}</p>
+      </div>
+    </div>
+    <ul class="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+      {links.map((l) => (
+        <li><a href={l.href} class="flex items-center gap-2 text-sm text-muted transition-colors hover:text-ink"><Icon name={l.icon} class="size-5" aria-hidden="true" />{l.label}</a></li>
+      ))}
+    </ul>
+  </div>
+  <p class="mt-12 text-xs text-muted">© {year} {site.name}. {t.footer.rights}</p>
+</footer>

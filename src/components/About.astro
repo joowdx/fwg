@@ -1,0 +1,32 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { Copy } from '../content/en';
+interface Props { t: Copy }
+const { t } = Astro.props;
+---
+<section id="about" class="mx-auto max-w-6xl px-4 py-24 md:px-6 md:py-32">
+  <div class="grid items-center gap-12 md:grid-cols-[0.9fr_1.1fr] md:gap-20">
+    <div data-reveal class="bezel order-last md:order-first md:-rotate-[1.5deg]">
+      <div class="core">
+        <img src="/images/about.webp" alt={t.about.imageAlt} loading="lazy" width="1200" height="800" class="aspect-[4/5] w-full object-cover" />
+      </div>
+    </div>
+    <div>
+      <h2 data-reveal class="text-4xl font-bold leading-[1.08] tracking-[-0.03em] text-balance md:text-5xl">{t.about.title}</h2>
+      <p data-reveal style="--i:1" class="mt-6 max-w-[52ch] text-lg leading-relaxed text-muted">{t.about.body}</p>
+      <ul class="mt-10 space-y-6">
+        {t.about.values.map((v, i) => (
+          <li data-reveal style={`--i:${i + 2}`} class="flex gap-4">
+            <span class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+              <Icon name={v.icon} class="size-6" aria-hidden="true" />
+            </span>
+            <div>
+              <h3 class="font-semibold">{v.title}</h3>
+              <p class="mt-1 text-muted">{v.body}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>

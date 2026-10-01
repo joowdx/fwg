@@ -1,0 +1,23 @@
+---
+import Button from './Button.astro';
+import type { Copy } from '../content/en';
+import { site } from '../site';
+interface Props { t: Copy }
+const { t } = Astro.props;
+---
+<section id="top" class="mx-auto grid min-h-[100dvh] max-w-6xl items-center gap-10 px-4 pb-16 pt-28 md:grid-cols-[1.05fr_1fr] md:gap-14 md:px-6 md:pt-24">
+  <div>
+    <p data-reveal class="inline-flex rounded-full bg-accent-soft px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">{t.hero.eyebrow}</p>
+    <h1 data-reveal style="--i:1" class="mt-6 text-[2.6rem] font-bold leading-[1.05] tracking-[-0.035em] text-balance md:text-6xl">{t.hero.title}</h1>
+    <p data-reveal style="--i:2" class="mt-6 max-w-[46ch] text-lg leading-relaxed text-muted">{t.hero.sub}</p>
+    <div data-reveal style="--i:3" class="mt-9 flex flex-wrap gap-3">
+      <Button href="#book" icon="ph:calendar-check-light">{t.cta.book}</Button>
+      <Button href={site.whatsapp} variant="ghost" icon="ph:whatsapp-logo-light" external>{t.cta.whatsapp}</Button>
+    </div>
+  </div>
+  <div data-reveal style="--i:2" class="bezel md:rotate-[1.5deg]">
+    <div class="core">
+      <img src="/images/hero.webp" alt={t.hero.imageAlt} width="1400" height="933" fetchpriority="high" class="aspect-[4/5] w-full object-cover md:aspect-auto md:h-[min(68dvh,600px)]" />
+    </div>
+  </div>
+</section>

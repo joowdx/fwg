@@ -1,0 +1,29 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { Copy } from '../content/en';
+interface Props { t: Copy }
+const { t } = Astro.props;
+const [lead, ...rest] = t.reviews.items;
+---
+<section id="reviews" class="mx-auto max-w-6xl px-4 py-24 md:px-6 md:py-32">
+  <h2 data-reveal class="text-4xl font-bold tracking-[-0.03em] md:text-5xl">{t.reviews.title}</h2>
+  <div class="mt-14 grid gap-5 md:grid-cols-5">
+    <figure data-reveal class="bezel md:col-span-3">
+      <div class="core flex h-full flex-col justify-between gap-10 bg-accent p-8 text-accent-ink md:p-12">
+        <Icon name="ph:quotes-fill" class="size-10 opacity-60" aria-hidden="true" />
+        <blockquote class="text-2xl font-medium leading-snug tracking-tight md:text-[1.75rem]">“{lead.quote}”</blockquote>
+        <figcaption class="text-sm"><span class="font-semibold">{lead.name}</span><span class="opacity-75">, {lead.role}</span></figcaption>
+      </div>
+    </figure>
+    <div class="grid gap-5 md:col-span-2">
+      {rest.map((r, i) => (
+        <figure data-reveal style={`--i:${i + 1}`} class="bezel">
+          <div class="core flex h-full flex-col justify-between gap-6 p-8">
+            <blockquote class="text-lg leading-relaxed">“{r.quote}”</blockquote>
+            <figcaption class="text-sm"><span class="font-semibold">{r.name}</span><span class="text-muted">, {r.role}</span></figcaption>
+          </div>
+        </figure>
+      ))}
+    </div>
+  </div>
+</section>

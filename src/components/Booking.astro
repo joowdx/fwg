@@ -1,0 +1,82 @@
+---
+import { Icon } from 'astro-icon/components';
+import Button from './Button.astro';
+import type { Copy } from '../content/en';
+import { site } from '../site';
+interface Props { t: Copy }
+const { t } = Astro.props;
+const hasBooking = Boolean(site.bookingUrl);
+const withText = (base: string, param: string, text: string) => `${base}${base.includes('?') ? '&' : '?'}${param}=${encodeURIComponent(text)}`;
+---
+<section id="book" data-msg={t.booking.message} data-msg-any={t.booking.messageAny} class="mx-auto max-w-6xl px-4 py-24 md:px-6 md:py-32">
+  <div data-reveal class="bezel">
+    <div class="core grid gap-10 p-6 md:grid-cols-[0.8fr_1.2fr] md:p-12">
+      <div class="flex flex-col justify-between gap-8">
+        <div>
+          <p class="inline-flex rounded-full bg-accent-soft px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">{t.booking.eyebrow}</p>
+          <h2 class="mt-5 text-4xl font-bold leading-[1.08] tracking-[-0.03em] text-balance md:text-5xl">{hasBooking ? t.booking.title : t.booking.fallbackTitle}</h2>
+          <p class="mt-5 max-w-[42ch] text-lg leading-relaxed text-muted">{hasBooking ? t.booking.sub : t.booking.fallbackSub}</p>
+          <div data-selected hidden class="mt-6">
+            <div class="inline-flex items-center gap-3 rounded-full bg-accent-soft py-1.5 pl-4 pr-1.5 text-sm">
+              <span><span class="text-muted">{t.booking.selected}:</span> <strong data-selected-name class="font-semibold"></strong></span>
+              <button type="button" data-clear aria-label={t.booking.clear} class="flex size-7 items-center justify-center rounded-full bg-surface text-muted ring-1 ring-line hover:text-ink">
+                <Icon name="ph:x-light" class="size-4" aria-hidden="true" />
+              </button>
+            </div>
+            {hasBooking && <p class="mt-2 text-sm text-muted">{t.booking.selectedNote}</p>}
+          </div>
+        </div>
+        {hasBooking && (
+          <Button href={site.bookingUrl} variant="ghost" external>{t.booking.open}</Button>
+        )}
+      </div>
+
+      {hasBooking ? (
+        <div class="overflow-hidden rounded-3xl bg-white ring-1 ring-line">
+          <iframe src={site.bookingUrl} title={t.booking.title} loading="lazy" class="h-[640px] w-full border-0"></iframe>
+        </div>
+      ) : (
+        <div class="grid content-center gap-3 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3">
+          {[
+            { href: withText(site.whatsapp, 'text', t.booking.messageAny), base: site.whatsapp, param: 'text', icon: 'ph:whatsapp-logo-light', label: t.cta.whatsapp, detail: site.phoneDisplay, ext: true },
+            { href: withText(site.viber, 'draft', t.booking.messageAny), base: site.viber, param: 'draft', icon: 'ph:chat-circle-dots-light', label: t.cta.viber, detail: site.phoneDisplay, ext: false },
+            { href: site.phoneHref, icon: 'ph:phone-light', label: t.cta.call, detail: site.phoneDisplay, ext: false },
+          ].map((c) => (
+            <a href={c.href} data-msg-base={c.base} data-msg-param={c.param} {...(c.ext ? { target: '_blank', rel: 'noopener' } : {})} class="group flex items-center gap-4 rounded-3xl bg-accent-soft p-5 sm:flex-col sm:items-start sm:gap-10 sm:p-6 md:flex-row md:items-center md:gap-4 lg:flex-col lg:items-start lg:gap-10 transition-all duration-500 ease-spring hover:-translate-y-1 active:scale-[0.98]">
+              <span class="flex size-12 items-center justify-center rounded-full bg-accent text-accent-ink">
+                <Icon name={c.icon} class="size-6" aria-hidden="true" />
+              </span>
+              <span>
+                <span class="block text-lg font-semibold">{c.label}</span>
+                <span class="mt-1 block text-sm text-muted">{c.detail}</span>
+              </span>
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  </div>
+</section>
+
+<script>
+  // Clicking any [data-service] link preselects that service here and prefills WhatsApp / Viber.
+  const section = document.getElementById('book')!;
+  const box = section.querySelector<HTMLElement>('[data-selected]')!;
+  const name = section.querySelector<HTMLElement>('[data-selected-name]')!;
+  const links = section.querySelectorAll<HTMLAnchorElement>('[data-msg-base]');
+
+  const select = (service: string | null) => {
+    box.hidden = !service;
+    name.textContent = service ?? '';
+    const text = service ? section.dataset.msg!.replace('{service}', service) : section.dataset.msgAny!;
+    links.forEach((a) => {
+      const base = a.dataset.msgBase!;
+      a.href = `${base}${base.includes('?') ? '&' : '?'}${a.dataset.msgParam}=${encodeURIComponent(text)}`;
+    });
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-service]').forEach((el) =>
+    el.addEventListener('click', () => select(el.dataset.service!)),
+  );
+  section.querySelector('[data-clear]')!.addEventListener('click', () => select(null));
+</script>
