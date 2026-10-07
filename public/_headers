@@ -1,0 +1,10 @@
+# Static files in public/ keep their names across deploys, so cache them for 30 days rather than forever.
+# Hashed build output under /_astro/ already gets immutable caching from the platform.
+/images/*
+  Cache-Control: public, max-age=2592000
+/logo*
+  Cache-Control: public, max-age=2592000
+/favicon*
+  Cache-Control: public, max-age=2592000
+/apple-touch-icon*
+  Cache-Control: public, max-age=2592000

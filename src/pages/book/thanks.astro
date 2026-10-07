@@ -3,18 +3,19 @@ import { Icon } from 'astro-icon/components';
 import Layout from '../../layouts/Layout.astro';
 import { en as t } from '../../content/en';
 import { getSettings } from '../../lib/content';
+import { cachePublic } from '../../lib/cache';
 
 const s = await getSettings();
 const b = t.booking;
-// Only echo something shaped like a booking reference.
-const ref = Astro.url.searchParams.get('ref')?.match(/^FW-[A-Z0-9]{6}$/)?.[0];
+// The page is the same for everyone so the edge can cache it; the booking reference is filled in client-side.
+cachePublic(Astro);
 ---
 <Layout s={s} title={b.thanksTitle} noindex>
   <section class="mx-auto max-w-[1400px] px-4 pb-44 pt-24 md:px-8">
     <span class="flex size-16 items-center justify-center rounded-full bg-accent text-accent-ink"><Icon name="ph:check-bold" class="size-8" aria-hidden="true" /></span>
     <h1 class="mt-8 text-[clamp(3rem,9vw,8rem)] font-semibold uppercase leading-[0.86] tracking-[-0.045em]">{b.thanksTitle}</h1>
     <p class="mt-6 max-w-[52ch] text-lg text-muted">{b.thanksBody}</p>
-    {ref && <p class="mt-4 inline-block rounded-2xl bg-accent-soft px-5 py-3 font-mono text-2xl font-semibold tracking-wider">{ref}</p>}
+    <p data-ref hidden class="mt-4 inline-block rounded-2xl bg-accent-soft px-5 py-3 font-mono text-2xl font-semibold tracking-wider"></p>
     <div class="mt-10 flex flex-wrap gap-3">
       <a href="/" class="group inline-flex items-center gap-3 rounded-full bg-ink py-2 pl-6 pr-2 font-semibold text-bg">
         {b.thanksHome}
@@ -26,3 +27,13 @@ const ref = Astro.url.searchParams.get('ref')?.match(/^FW-[A-Z0-9]{6}$/)?.[0];
     </div>
   </section>
 </Layout>
+
+<script>
+  // Only echo something shaped like a booking reference.
+  const ref = new URLSearchParams(location.search).get('ref')?.match(/^FW-[A-Z0-9]{6}$/)?.[0];
+  const el = document.querySelector<HTMLElement>('[data-ref]');
+  if (ref && el) {
+    el.textContent = ref;
+    el.hidden = false;
+  }
+</script>
