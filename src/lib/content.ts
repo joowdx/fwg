@@ -3,7 +3,7 @@ import { and, asc, desc, eq } from 'drizzle-orm';
 import { db, schema } from '../db';
 import type { Settings } from './settings';
 
-const { services, testimonials, faqs, posts, settings } = schema;
+const { services, servicePhotos, testimonials, faqs, posts, settings } = schema;
 const LOCALE = 'en';
 
 export async function getSettings(): Promise<Settings> {
@@ -20,6 +20,9 @@ export const getService = (slug: string) =>
   db.query.services.findFirst({
     where: and(eq(services.locale, LOCALE), eq(services.slug, slug), eq(services.active, true)),
   });
+
+export const getServicePhotos = (serviceId: string) =>
+  db.select().from(servicePhotos).where(eq(servicePhotos.serviceId, serviceId)).orderBy(asc(servicePhotos.sort));
 
 export const getTestimonials = (opts: { featured?: boolean } = {}) =>
   db.select().from(testimonials)

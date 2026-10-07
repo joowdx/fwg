@@ -60,4 +60,5 @@ export interface Service {
   active: boolean;
   durationMin: number | null;
   sort: number;
+  photos: { url: string; alt: string | null }[];
 }

@@ -4,6 +4,7 @@ import { marked } from 'marked';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
+import { Gallery, MainPhoto, type Photo } from '@/admin/components/Photos';
 import { PageHeader } from '@/admin/components/Shell';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/admin/components/ui/alert-dialog';
 import { Button } from '@/admin/components/ui/button';
@@ -14,6 +15,7 @@ import { Switch } from '@/admin/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/admin/components/ui/tabs';
 import { Textarea } from '@/admin/components/ui/textarea';
 import { api, ApiError, errorText } from '@/admin/lib/api';
+import { discardUpload } from '@/admin/lib/upload';
 import type { Service } from '@/admin/lib/types';
 
 const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -33,7 +35,15 @@ function ServiceForm({ service }: { service: Service | null }) {
   const [slug, setSlug] = useState(service?.slug ?? '');
   const [slugTouched, setSlugTouched] = useState(!!service);
   const [body, setBody] = useState(service?.body ?? '');
-  const [image, setImage] = useState(service?.image ?? '');
+  const [image, setImage] = useState<string | null>(service?.image ?? null);
+  const [photos, setPhotos] = useState<Photo[]>(service?.photos ?? []);
+  // URLs already saved on this service. Anything else uploaded here and then removed is discarded right away.
+  const saved = new Set([service?.image, ...(service?.photos ?? []).map((p) => p.url)]);
+  const changeImage = (next: string | null) => { if (image && !saved.has(image) && image !== next) discardUpload(image); setImage(next); };
+  const changePhotos = (next: Photo[]) => {
+    photos.filter((p) => !saved.has(p.url) && !next.some((n) => n.url === p.url)).forEach((p) => discardUpload(p.url));
+    setPhotos(next);
+  };
   const [featured, setFeatured] = useState(service?.featured ?? false);
   const [active, setActive] = useState(service?.active ?? true);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
@@ -63,7 +73,7 @@ function ServiceForm({ service }: { service: Service | null }) {
     const f = new FormData(e.currentTarget);
     const hours = Number(f.get('duration'));
     save.mutate({
-      title, slug, body, image: image || null, featured, active,
+      title, slug, body, image, photos, featured, active,
       summary: f.get('summary'),
       imageAlt: f.get('imageAlt') || null,
       durationMin: hours ? Math.round(hours * 60) : null,
@@ -119,6 +129,13 @@ function ServiceForm({ service }: { service: Service | null }) {
               </Tabs>
             </CardContent>
           </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Showcase</CardTitle>
+              <p className="text-sm text-muted-foreground">Photos of your work, shown as a gallery on the service's page.</p>
+            </CardHeader>
+            <CardContent><Gallery photos={photos} onChange={changePhotos} /></CardContent>
+          </Card>
         </div>
 
         <div className="grid content-start gap-6">
@@ -140,13 +157,9 @@ function ServiceForm({ service }: { service: Service | null }) {
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle>Photo</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Main photo</CardTitle></CardHeader>
             <CardContent className="grid gap-3">
-              {image && <img src={image} alt="" className="aspect-[4/3] w-full rounded-md object-cover" />}
-              <div className="grid gap-1.5">
-                <Label htmlFor="s-image">Image path</Label>
-                <Input id="s-image" value={image} onChange={(e) => setImage(e.target.value)} placeholder="/images/home.webp" />
-              </div>
+              <MainPhoto url={image} onChange={changeImage} />
               <div className="grid gap-1.5">
                 <Label htmlFor="s-alt">Describe the photo</Label>
                 <Input id="s-alt" name="imageAlt" defaultValue={service?.imageAlt ?? ''} placeholder="For screen readers and search engines" />

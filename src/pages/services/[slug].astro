@@ -3,11 +3,12 @@ import { Icon } from 'astro-icon/components';
 import { marked } from 'marked';
 import Layout from '../../layouts/Layout.astro';
 import { en as t } from '../../content/en';
-import { getService, getSettings } from '../../lib/content';
+import { getService, getServicePhotos, getSettings } from '../../lib/content';
 import { cachePublic } from '../../lib/cache';
 
 const [s, svc] = await Promise.all([getSettings(), getService(Astro.params.slug!)]);
 if (!svc) return Astro.rewrite('/404');
+const photos = await getServicePhotos(svc.id);
 cachePublic(Astro);
 const body = svc.body ? await marked.parse(svc.body) : '';
 ---
@@ -30,5 +31,58 @@ const body = svc.body ? await marked.parse(svc.body) : '';
         </div>
       )}
     </div>
+
+    {photos.length > 0 && (
+      <section class="mt-28 md:mt-40" aria-labelledby="showcase-title">
+        <h2 id="showcase-title" data-reveal class="text-sm font-medium uppercase tracking-[0.18em] text-muted">{t.services.showcase}</h2>
+        <ul data-gallery class="mt-6 columns-2 gap-3 md:columns-3 md:gap-4">
+          {photos.map((p, i) => (
+            <li data-reveal style={`--i:${i % 3}`} class="mb-3 break-inside-avoid md:mb-4">
+              <button type="button" data-index={i} class="block w-full overflow-hidden rounded-[1.5rem] ring-1 ring-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+                <img src={p.url} alt={p.alt ?? ''} loading="lazy" class="w-full transition-transform duration-700 ease-spring hover:scale-[1.03]" />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <dialog data-lightbox aria-label={t.services.showcase} class="m-auto max-h-none max-w-none bg-transparent p-0 backdrop:bg-black/90">
+          <figure class="relative flex h-dvh w-screen items-center justify-center p-4 md:p-16">
+            <img alt="" class="max-h-full max-w-full rounded-2xl object-contain" />
+            <figcaption class="absolute inset-x-0 bottom-6 text-center text-sm text-white/80"></figcaption>
+          </figure>
+          <button type="button" data-close aria-label={t.services.close} class="absolute right-4 top-4 flex size-12 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"><Icon name="ph:x-light" class="size-6" aria-hidden="true" /></button>
+          {photos.length > 1 && <>
+            <button type="button" data-step="-1" aria-label={t.services.prev} class="absolute left-4 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"><Icon name="ph:caret-left-light" class="size-6" aria-hidden="true" /></button>
+            <button type="button" data-step="1" aria-label={t.services.next} class="absolute right-4 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"><Icon name="ph:caret-right-light" class="size-6" aria-hidden="true" /></button>
+          </>}
+        </dialog>
+      </section>
+    )}
   </article>
 </Layout>
+
+<script>
+  // Showcase lightbox: click a photo to view it large; arrow keys or buttons step through.
+  const box = document.querySelector<HTMLDialogElement>('[data-lightbox]');
+  if (box) {
+    const thumbs = [...document.querySelectorAll<HTMLImageElement>('[data-gallery] img')];
+    const big = box.querySelector('img')!;
+    const caption = box.querySelector('figcaption')!;
+    let at = 0;
+    const show = (i: number) => {
+      at = (i + thumbs.length) % thumbs.length;
+      big.src = thumbs[at].src;
+      big.alt = thumbs[at].alt;
+      caption.textContent = thumbs[at].alt;
+    };
+    document.querySelectorAll<HTMLButtonElement>('[data-gallery] button').forEach((b) =>
+      b.addEventListener('click', () => { show(Number(b.dataset.index)); box.showModal(); }),
+    );
+    box.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => b.addEventListener('click', () => show(at + Number(b.dataset.step))));
+    box.querySelector('[data-close]')!.addEventListener('click', () => box.close());
+    box.addEventListener('click', (e) => { if (e.target === box || e.target === box.firstElementChild) box.close(); });
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(at - 1);
+      if (e.key === 'ArrowRight') show(at + 1);
+    });
+  }
+</script>

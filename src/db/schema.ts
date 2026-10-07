@@ -83,6 +83,15 @@ export const services = sqliteTable('services', {
   updatedAt: updatedAt(),
 }, (t) => [uniqueIndex('services_locale_slug_idx').on(t.locale, t.slug)]);
 
+// Showcase photos on a service's page, in display order.
+export const servicePhotos = sqliteTable('service_photos', {
+  id: id(),
+  serviceId: text('service_id').notNull().references(() => services.id, { onDelete: 'cascade' }),
+  url: text('url').notNull(),
+  alt: text('alt'),
+  sort: integer('sort').notNull().default(0),
+}, (t) => [index('service_photos_service_idx').on(t.serviceId, t.sort)]);
+
 export const testimonials = sqliteTable('testimonials', {
   id: id(),
   locale: text('locale').notNull().default('en'),
@@ -179,3 +188,14 @@ export const rateLimits = sqliteTable('rate_limits', {
   count: integer('count').notNull(),
   windowStart: integer('window_start').notNull(),
 });
+
+// ---------- Media ----------
+
+// Every file uploaded to R2. A row with nothing referencing its URL is an orphan and gets deleted (src/lib/media.ts).
+export const media = sqliteTable('media', {
+  key: text('key').primaryKey(), // R2 object key; public URL is /media/<key>
+  contentType: text('content_type').notNull(),
+  size: integer('size').notNull(),
+  uploadedBy: text('uploaded_by').references(() => user.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, (t) => [index('media_created_idx').on(t.createdAt)]);
