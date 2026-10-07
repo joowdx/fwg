@@ -18,7 +18,7 @@ export default function Dashboard() {
   const today = startOfDay();
   const { data: team = [] } = useStaff();
   const byId = new Map(team.map((t) => [t.id, t]));
-  const pending = useQuery({ queryKey: ['bookings', 'pending'], queryFn: () => api<Booking[]>(`/admin/bookings${qs({ status: 'pending' })}`) });
+  const pending = useQuery({ queryKey: ['bookings', 'pending'], queryFn: () => api<Booking[]>(`/admin/bookings${qs({ status: 'pending', limit: 500 })}`) });
   const week = useQuery({
     queryKey: ['bookings', 'week', today.toISOString()],
     queryFn: () => api<Booking[]>(`/admin/bookings${qs({ status: 'confirmed,completed', from: today.toISOString(), to: addDays(today, 7).toISOString(), limit: 500 })}`),
