@@ -1,6 +1,6 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { marked } from 'marked';
+import { renderMarkdown } from '../../lib/markdown';
 import Layout from '../../layouts/Layout.astro';
 import { en as t } from '../../content/en';
 import { getPost, getSettings } from '../../lib/content';
@@ -10,7 +10,7 @@ import { formatDate } from '../../lib/format';
 const [s, post] = await Promise.all([getSettings(), getPost(Astro.params.slug!)]);
 if (!post) return Astro.rewrite('/404');
 cachePublic(Astro);
-const body = await marked.parse(post.body);
+const body = renderMarkdown(post.body);
 ---
 <Layout s={s} title={post.title} description={post.excerpt || undefined} image={post.cover ?? undefined}>
   <article class="mx-auto max-w-3xl px-4 pb-28 pt-16 md:px-8 md:pb-44 md:pt-24">

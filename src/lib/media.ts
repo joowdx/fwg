@@ -1,7 +1,7 @@
 // Uploaded photos live in R2 and are served from /media/<key>. The media table is the registry of uploads;
 // anything no longer referenced by content is deleted, either right away (release) or by the orphan sweep.
 import { env } from 'cloudflare:workers';
-import { and, eq, inArray, lt, or, sql, type SQLWrapper } from 'drizzle-orm';
+import { and, inArray, lt, or, sql, type SQLWrapper } from 'drizzle-orm';
 import { db, schema } from '../db';
 import { HttpError } from './api';
 
@@ -45,32 +45,60 @@ const keyOf = (url: string) => (url.startsWith(MEDIA_PREFIX) ? url.slice(MEDIA_P
 // Whether the text column contains the URL. instr() rather than LIKE: D1 caps LIKE patterns at 50 bytes.
 const contains = (col: SQLWrapper, url: SQLWrapper | string) => sql`instr(${col}, ${url}) > 0`;
 
-// True if any content still points at the URL: service photos, covers, markdown bodies or settings JSON.
-async function isReferenced(url: string) {
-  const checks = await db.batch([
-    db.select({ id: services.id }).from(services).where(or(eq(services.image, url), contains(services.body, url))).limit(1),
-    db.select({ id: servicePhotos.id }).from(servicePhotos).where(eq(servicePhotos.url, url)).limit(1),
-    db.select({ id: posts.id }).from(posts).where(or(eq(posts.cover, url), contains(posts.body, url))).limit(1),
-    db.select({ key: settings.key }).from(settings).where(contains(settings.value, url)).limit(1),
-  ]);
-  return checks.some((rows) => rows.length > 0);
+// D1 binds at most 100 parameters per statement; the reference check binds two per URL.
+const CHUNK = 40;
+const chunks = <T>(xs: T[], n = CHUNK) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
+
+// The URLs that some content still points at: service photos, covers, markdown bodies or settings JSON.
+// One round trip per chunk of URLs; the matched rows are few, so the exact URL is picked out here.
+async function referenced(urls: string[]) {
+  const found = new Set<string>();
+  for (const part of chunks(urls)) {
+    const anyIn = (col: SQLWrapper) => or(...part.map((u) => contains(col, u)));
+    const [svc, photos, post, set] = await db.batch([
+      db.select({ image: services.image, body: services.body }).from(services).where(or(inArray(services.image, part), anyIn(services.body))),
+      db.select({ url: servicePhotos.url }).from(servicePhotos).where(inArray(servicePhotos.url, part)),
+      db.select({ cover: posts.cover, body: posts.body }).from(posts).where(or(inArray(posts.cover, part), anyIn(posts.body))),
+      db.select({ value: settings.value }).from(settings).where(anyIn(settings.value)),
+    ]);
+    const texts = [
+      ...svc.flatMap((r) => [r.image ?? '', r.body]),
+      ...photos.map((r) => r.url),
+      ...post.flatMap((r) => [r.cover ?? '', r.body]),
+      ...set.map((r) => JSON.stringify(r.value)),
+    ];
+    for (const u of part) if (texts.some((t) => t.includes(u))) found.add(u);
+  }
+  return found;
 }
 
 // Deletes the uploads behind these URLs once nothing references them. Static /images/ paths are left alone.
 // Best effort: the content save has already happened, and the orphan sweep retries anything missed here.
 export async function releaseMedia(urls: (string | null | undefined)[]) {
   try {
-    const keys: string[] = [];
-    for (const url of new Set(urls)) {
-      const key = url && keyOf(url);
-      if (key && !(await isReferenced(url))) keys.push(key);
-    }
+    const candidates = [...new Set(urls)].filter((url): url is string => !!url && !!keyOf(url));
+    if (!candidates.length) return;
+    const inUse = await referenced(candidates);
+    const keys = candidates.filter((url) => !inUse.has(url)).map((url) => keyOf(url)!);
     if (!keys.length) return;
     await env.MEDIA.delete(keys);
     await db.delete(media).where(inArray(media.key, keys));
   } catch (err) {
     console.warn(JSON.stringify({ msg: 'media release failed', error: String(err) }));
   }
+}
+
+export type Size = { width: number; height: number };
+
+// Pixel sizes of uploads by URL, in one lookup, for width/height on <img>. Static paths and older
+// uploads without a recorded size are simply missing from the map.
+export async function mediaDims(urls: (string | null | undefined)[]): Promise<Map<string, Size>> {
+  const keys = [...new Set(urls.map((u) => (u ? keyOf(u) : null)).filter((k): k is string => !!k))];
+  const out = new Map<string, Size>();
+  if (!keys.length) return out;
+  const rows = await db.select({ key: media.key, width: media.width, height: media.height }).from(media).where(inArray(media.key, keys.slice(0, 100)));
+  for (const r of rows) if (r.width && r.height) out.set(MEDIA_PREFIX + r.key, { width: r.width, height: r.height });
+  return out;
 }
 
 // Uploads that never made it into saved content, e.g. a form closed without saving.

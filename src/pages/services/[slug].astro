@@ -1,16 +1,16 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { marked } from 'marked';
 import Layout from '../../layouts/Layout.astro';
 import { en as t } from '../../content/en';
-import { getService, getServicePhotos, getSettings } from '../../lib/content';
+import { getServiceWithPhotos, getSettings } from '../../lib/content';
+import { renderMarkdown } from '../../lib/markdown';
 import { cachePublic } from '../../lib/cache';
 
-const [s, svc] = await Promise.all([getSettings(), getService(Astro.params.slug!)]);
-if (!svc) return Astro.rewrite('/404');
-const photos = await getServicePhotos(svc.id);
+const [s, found] = await Promise.all([getSettings(), getServiceWithPhotos(Astro.params.slug!)]);
+if (!found) return Astro.rewrite('/404');
+const { svc, photos } = found;
 cachePublic(Astro);
-const body = svc.body ? await marked.parse(svc.body) : '';
+const body = svc.body ? renderMarkdown(svc.body) : '';
 ---
 <Layout s={s} title={svc.title} description={svc.summary || s.home.servicesSub} image={svc.image ?? undefined}>
   <article class="mx-auto max-w-[1400px] px-4 pb-28 pt-16 md:px-8 md:pb-44 md:pt-24">
@@ -39,7 +39,7 @@ const body = svc.body ? await marked.parse(svc.body) : '';
           {photos.map((p, i) => (
             <li data-reveal style={`--i:${i % 3}`} class="mb-3 break-inside-avoid md:mb-4">
               <button type="button" data-index={i} class="block w-full overflow-hidden rounded-[1.5rem] ring-1 ring-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-                <img src={p.url} alt={p.alt ?? ''} loading="lazy" class="w-full transition-transform duration-700 ease-spring hover:scale-[1.03]" />
+                <img src={p.url} alt={p.alt ?? ''} width={p.width ?? undefined} height={p.height ?? undefined} loading="lazy" decoding="async" class="w-full transition-transform duration-700 ease-spring hover:scale-[1.03]" />
               </button>
             </li>
           ))}

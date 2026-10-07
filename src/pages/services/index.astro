@@ -4,8 +4,10 @@ import Layout from '../../layouts/Layout.astro';
 import { en as t } from '../../content/en';
 import { getServices, getSettings } from '../../lib/content';
 import { cachePublic } from '../../lib/cache';
+import { mediaDims } from '../../lib/media';
 
 const [s, services] = await Promise.all([getSettings(), getServices()]);
+const dims = await mediaDims(services.map((x) => x.image));
 cachePublic(Astro);
 ---
 <Layout s={s} title={t.services.pageTitle} description={s.home.servicesSub}>
@@ -18,7 +20,7 @@ cachePublic(Astro);
         <li data-reveal style={`--i:${i % 6}`}>
           <a href={`/services/${svc.slug}`} class="bezel group block h-full">
             <div class="core flex h-full flex-col">
-              {svc.image && <img src={svc.image} alt={svc.imageAlt ?? ''} width="600" height="450" loading="lazy" class="aspect-[4/3] w-full object-cover" />}
+              {svc.image && <img src={svc.image} alt={svc.imageAlt ?? ''} {...(dims.get(svc.image) ?? { width: 600, height: 450 })} loading="lazy" decoding="async" class="aspect-[4/3] w-full object-cover" />}
               <div class="flex flex-1 flex-col gap-3 p-6">
                 <h2 class="text-2xl font-semibold tracking-tight">{svc.title}</h2>
                 {svc.summary && <p class="text-muted">{svc.summary}</p>}

@@ -1,9 +1,9 @@
 // Read-side queries for the public site.
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { db, schema } from '../db';
 import type { Settings } from './settings';
 
-const { services, servicePhotos, testimonials, faqs, posts, settings } = schema;
+const { services, servicePhotos, testimonials, faqs, posts, settings, media } = schema;
 const LOCALE = 'en';
 
 export async function getSettings(): Promise<Settings> {
@@ -16,13 +16,21 @@ export const getServices = () =>
     .where(and(eq(services.locale, LOCALE), eq(services.active, true)))
     .orderBy(asc(services.sort), asc(services.title));
 
-export const getService = (slug: string) =>
-  db.query.services.findFirst({
-    where: and(eq(services.locale, LOCALE), eq(services.slug, slug), eq(services.active, true)),
-  });
-
-export const getServicePhotos = (serviceId: string) =>
-  db.select().from(servicePhotos).where(eq(servicePhotos.serviceId, serviceId)).orderBy(asc(servicePhotos.sort));
+// A service and its showcase photos in one round trip. Photo sizes come from the media registry
+// (null for static files and older uploads).
+export async function getServiceWithPhotos(slug: string) {
+  const match = and(eq(services.locale, LOCALE), eq(services.slug, slug), eq(services.active, true));
+  const [svc, photos] = await db.batch([
+    db.select().from(services).where(match).limit(1),
+    db.select({ url: servicePhotos.url, alt: servicePhotos.alt, width: media.width, height: media.height })
+      .from(servicePhotos)
+      .innerJoin(services, eq(services.id, servicePhotos.serviceId))
+      .leftJoin(media, eq(media.key, sql`substr(${servicePhotos.url}, ${'/media/'.length + 1})`))
+      .where(match)
+      .orderBy(asc(servicePhotos.sort)),
+  ]);
+  return svc[0] ? { svc: svc[0], photos } : null;
+}
 
 export const getTestimonials = (opts: { featured?: boolean } = {}) =>
   db.select().from(testimonials)
