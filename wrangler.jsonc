@@ -16,7 +16,7 @@
     // Cloudflare's always-passes test key; replace with the real site key before launch.
     "TURNSTILE_SITE_KEY": "0x4AAAAAAFQRjf1koAw-ETvR",
     // Hostnames siteverify must report for a booking to be accepted. Never add localhost here.
-    "TURNSTILE_HOSTNAMES": "www.filipinoworkers-greece.com,filipinoworkers-greece.com",
+    "TURNSTILE_HOSTNAMES": "www.filipinoworkers-greece.com,filipinoworkers-greece.com,fwg.joowdx.workers.dev",
     // Must be on a domain onboarded to Cloudflare Email Sending.
     "MAIL_FROM": "bookings@filipinoworkers-greece.com"
   },
