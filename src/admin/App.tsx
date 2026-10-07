@@ -16,6 +16,7 @@ import Staff from '@/admin/pages/Staff';
 import Posts from '@/admin/pages/Posts';
 import PostEdit from '@/admin/pages/PostEdit';
 import Services from '@/admin/pages/Services';
+import Settings from '@/admin/pages/Settings';
 import ServiceEdit from '@/admin/pages/ServiceEdit';
 import MySchedule from '@/admin/pages/MySchedule';
 import JobDetail from '@/admin/pages/JobDetail';
@@ -62,6 +63,7 @@ export default function App() {
             <Route path="/services/:id" element={<Guard admin>{() => <ServiceEdit />}</Guard>} />
             <Route path="/posts" element={<Guard admin>{() => <Posts />}</Guard>} />
             <Route path="/posts/:id" element={<Guard admin>{() => <PostEdit />}</Guard>} />
+            <Route path="/settings" element={<Guard admin>{() => <Settings />}</Guard>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
