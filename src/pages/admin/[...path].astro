@@ -1,0 +1,21 @@
+---
+// Every /admin URL serves the React app; it routes client-side and talks to /api.
+import App from '../../admin/App';
+import '../../styles/admin.css';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <title>Admin · Filipino Workers</title>
+    <script is:inline>
+      if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark');
+    </script>
+  </head>
+  <body>
+    <App client:only="react" />
+  </body>
+</html>

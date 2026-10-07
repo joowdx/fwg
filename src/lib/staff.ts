@@ -71,8 +71,7 @@ export async function createStaff(input: z.infer<typeof staffCreateSchema>) {
     createdAt: new Date(),
     updatedAt: new Date(),
   }).returning();
-  await sendInvite(row.id);
-  return row;
+  return { ...row, inviteLink: await sendInvite(row.id) };
 }
 
 export async function updateStaff(id: string, patch: z.infer<typeof staffPatchSchema>, actorId: string) {
