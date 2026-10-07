@@ -17,12 +17,8 @@
     "TURNSTILE_SITE_KEY": "0x4AAAAAAFQRjf1koAw-ETvR",
     // Hostnames siteverify must report for a booking to be accepted. Never add localhost here.
     "TURNSTILE_HOSTNAMES": "www.filipinoworkers-greece.com,filipinoworkers-greece.com,fwg.joowdx.workers.dev",
-    "AUTH_TRUSTED_ORIGINS": "https://www.filipinoworkers-greece.com,https://filipinoworkers-greece.com",
-    // Must be on a domain onboarded to Cloudflare Email Sending.
-    "MAIL_FROM": "bookings@filipinoworkers-greece.com"
+    "AUTH_TRUSTED_ORIGINS": "https://www.filipinoworkers-greece.com,https://filipinoworkers-greece.com"
   },
-  // Transactional email (booking alerts, confirmations, staff invites). Simulated (logged) in local dev.
-  "send_email": [{ "name": "EMAIL" }],
   // Content, bookings and auth.
   "d1_databases": [
     {

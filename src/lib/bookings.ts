@@ -1,13 +1,10 @@
 // Booking rules shared by the public form endpoint and the admin API.
-import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '../db';
 import { HttpError } from './api';
 import { TIME_WINDOWS } from '../db/schema';
-import { sendEmail } from './email';
 import { TIME_ZONE } from './format';
-import { getSettings } from './content';
 
 export type Booking = typeof schema.bookings.$inferSelect;
 
@@ -105,64 +102,4 @@ export async function createBooking(
     ...(staffIds.length ? [db.insert(schema.bookingStaff).values(staffIds.map((userId) => ({ bookingId: id, userId })))] : []),
   ]);
   return booking;
-}
-
-const adminUrl = (b: Booking) => new URL(`/admin/bookings/${b.id}`, env.SITE_URL).href;
-
-const summary = (b: Booking) => [
-  `Reference: ${b.ref}`,
-  `Service: ${b.serviceName ?? 'Not specified'}`,
-  `Preferred date: ${b.preferredDate}, ${TIME_WINDOW_LABELS[b.timeWindow]}`,
-  `Address: ${b.address}${b.area ? `, ${b.area}` : ''}`,
-].join('\n');
-
-export async function notifyNewBooking(b: Booking) {
-  const s = await getSettings();
-  const lines = [
-    `New booking request from ${b.customerName}.`, '',
-    summary(b),
-    `Phone: ${b.customerPhone}`,
-    ...(b.customerEmail ? [`Email: ${b.customerEmail}`] : []),
-    ...(b.notes ? ['', 'Notes:', b.notes] : []),
-    '', `Open it: ${adminUrl(b)}`,
-  ];
-  const tasks = [sendEmail({
-    to: s.contact.email,
-    subject: `New booking ${b.ref}: ${b.serviceName ?? 'cleaning'} on ${b.preferredDate}`,
-    text: lines.join('\n'),
-    replyTo: b.customerEmail ?? undefined,
-  })];
-  if (b.customerEmail) {
-    tasks.push(sendEmail({
-      to: b.customerEmail,
-      subject: `We got your booking request (${b.ref})`,
-      text: [
-        `Hi ${b.customerName},`, '',
-        'Thanks for booking with Filipino Workers. We will contact you shortly to confirm the exact time.', '',
-        summary(b), '',
-        `Questions? Call or WhatsApp us on ${s.contact.phoneDisplay}.`,
-      ].join('\n'),
-      replyTo: s.contact.email,
-    }));
-  }
-  await Promise.all(tasks);
-}
-
-export async function notifyConfirmed(b: Booking) {
-  if (!b.customerEmail || !b.scheduledStart) return;
-  const s = await getSettings();
-  const when = b.scheduledStart.toLocaleString('en-GB', {
-    weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: TIME_ZONE,
-  });
-  await sendEmail({
-    to: b.customerEmail,
-    subject: `Your cleaning is confirmed for ${when} (${b.ref})`,
-    text: [
-      `Hi ${b.customerName},`, '',
-      `Your booking is confirmed for ${when}.`, '',
-      summary(b), '',
-      `Need to change something? Call or WhatsApp us on ${s.contact.phoneDisplay}.`,
-    ].join('\n'),
-    replyTo: s.contact.email,
-  });
 }

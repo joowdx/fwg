@@ -1,4 +1,4 @@
-import { background, handle, json, parseBody, parseQuery, requireUser } from '../../../../lib/api';
+import { handle, json, parseBody, parseQuery, requireUser } from '../../../../lib/api';
 import { bookingCreateSchema, createAdminBooking, listBookings, listQuerySchema } from '../../../../lib/booking-admin';
 
 export const GET = handle(async (ctx) => {
@@ -9,7 +9,5 @@ export const GET = handle(async (ctx) => {
 // Bookings taken by phone or message, entered by an admin.
 export const POST = handle(async (ctx) => {
   const me = requireUser(ctx, 'admin');
-  const { booking, notify } = await createAdminBooking(await parseBody(ctx, bookingCreateSchema), me.id);
-  if (notify) await background(ctx, notify());
-  return json(booking, { status: 201 });
+  return json(await createAdminBooking(await parseBody(ctx, bookingCreateSchema), me.id), { status: 201 });
 });

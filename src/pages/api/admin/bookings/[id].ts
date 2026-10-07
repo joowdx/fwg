@@ -1,4 +1,4 @@
-import { background, handle, json, parseBody, requireUser } from '../../../../lib/api';
+import { handle, json, parseBody, requireUser } from '../../../../lib/api';
 import { bookingPatchSchema, getBooking, getBookingEvents, updateBooking } from '../../../../lib/booking-admin';
 
 export const GET = handle(async (ctx) => {
@@ -11,7 +11,5 @@ export const GET = handle(async (ctx) => {
 export const PATCH = handle(async (ctx) => {
   const me = requireUser(ctx, 'admin');
   const patch = await parseBody(ctx, bookingPatchSchema);
-  const { booking, notify } = await updateBooking(ctx.params.id!, patch, me.id);
-  if (notify) await background(ctx, notify());
-  return json(booking);
+  return json(await updateBooking(ctx.params.id!, patch, me.id));
 });

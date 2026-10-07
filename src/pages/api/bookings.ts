@@ -1,6 +1,6 @@
 // Public booking requests from the website form.
 import { background, handle, HttpError, json, parseBody } from '../../lib/api';
-import { createBooking, newRef, notifyNewBooking, publicBookingSchema } from '../../lib/bookings';
+import { createBooking, newRef, publicBookingSchema } from '../../lib/bookings';
 import { pruneRateLimits, rateLimit } from '../../lib/rate-limit';
 import { verifyTurnstile } from '../../lib/turnstile';
 
@@ -20,6 +20,5 @@ export const POST = handle(async (ctx) => {
   }
 
   const booking = await createBooking(input, { source: 'website', actorId: null });
-  await background(ctx, notifyNewBooking(booking));
   return json({ ref: booking.ref }, { status: 201 });
 });

@@ -63,7 +63,7 @@ export default function Calendar() {
       api<Booking>(`/admin/bookings/${id}`, { method: 'PATCH', body: { scheduledStart: start.toISOString(), scheduledEnd: end.toISOString(), allowOverlap } }),
     onSuccess: (b) => {
       qc.invalidateQueries({ queryKey: ['bookings'] });
-      toast.success(b.status === 'confirmed' ? `${b.ref} moved. The customer was emailed the new time.` : `${b.ref} scheduled`);
+      toast.success(b.status === 'confirmed' ? `${b.ref} moved. Let the customer know the new time.` : `${b.ref} scheduled`);
     },
   });
 

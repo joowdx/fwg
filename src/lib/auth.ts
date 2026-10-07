@@ -1,11 +1,10 @@
-// Better Auth: email + password only, no public sign-up. Admins create staff; staff set their password
-// through the reset flow (the invite email is a reset link).
+// Better Auth: email + password only, no public sign-up. Admins create staff and share a set-password
+// link (by WhatsApp; no email is sent). A forgotten password gets a new link from an admin the same way.
 import { env } from 'cloudflare:workers';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { admin } from 'better-auth/plugins';
 import { db, schema } from '../db';
-import { sendEmail } from './email';
 import { hashPassword, verifyPassword } from './password';
 
 export const auth = betterAuth({
@@ -22,13 +21,6 @@ export const auth = betterAuth({
     revokeSessionsOnPasswordReset: true,
     resetPasswordTokenExpiresIn: 60 * 60 * 24 * 3, // invites need a few days
     password: { hash: hashPassword, verify: verifyPassword },
-    sendResetPassword: async ({ user, url }) => {
-      await sendEmail({
-        to: user.email,
-        subject: 'Set your Filipino Workers password',
-        text: `Hi ${user.name},\n\nUse this link to set your password:\n${url}\n\nIf you didn't expect this, ignore this email.`,
-      });
-    },
   },
   user: {
     additionalFields: {

@@ -15,7 +15,6 @@ One Cloudflare Worker serves everything:
 | Content, bookings, users | D1 (`DB`), schema in `src/db/schema.ts`, migrations in `migrations/` |
 | Uploaded photos | R2 (`MEDIA`), served from `/media/...` |
 | Sign-in | Better Auth (email + password), roles `admin` and `staff` |
-| Booking and invite emails | Email Sending (`EMAIL`) |
 | Booking form bot check | Turnstile |
 
 ## Local development
@@ -31,7 +30,7 @@ npm run dev                      # http://localhost:4321
 
 `create-admin` prints a link for setting the password. Open it, then sign in at `/admin`. You can also type `admin` anywhere on the public site to get there.
 
-Local dev uses simulated D1 and R2 (stored in `.wrangler/`) and Cloudflare's always-pass Turnstile test keys. Emails aren't sent; they're logged to the console.
+Local dev uses simulated D1 and R2 (stored in `.wrangler/`) and Cloudflare's always-pass Turnstile test keys.
 
 Schema changes: edit `src/db/schema.ts`, then run `npm run db:generate -- --name what_changed` and `npm run db:migrate`.
 
@@ -49,8 +48,10 @@ Checks: `npm run check` (types) and `npm run build`.
 
 ## Bookings
 
-1. A visitor sends a request from the booking form: date, time window, address and contact. The admin gets an email, and so does the customer if they gave an address.
-2. In Bookings or the Calendar, an admin sets the exact time, assigns staff and confirms. The customer gets a confirmation email.
+No email is sent for now. Staff invites and forgotten passwords use a set-password link that an admin copies from Team and sends by WhatsApp.
+
+1. A visitor sends a request from the booking form: date, time window, address and contact. It shows up under Bookings and on the Dashboard.
+2. In Bookings or the Calendar, an admin sets the exact time, assigns staff and confirms. They let the customer know by phone or WhatsApp.
 3. Staff see the job under My jobs and mark it completed.
 
 Every change is recorded in the booking's history.
@@ -66,19 +67,15 @@ Ask before running any of these: they create paid resources or change production
    ```bash
    npx wrangler r2 bucket create fwg-media
    ```
-2. Email Sending: onboard the domain, then check that `MAIL_FROM` in `wrangler.jsonc` uses it.
-   ```bash
-   npx wrangler email sending enable filipinoworkers-greece.com
-   ```
-3. Turnstile: create a widget for `filipinoworkers-greece.com` and `www.filipinoworkers-greece.com` and put its site key in `TURNSTILE_SITE_KEY`.
-4. Secrets: each command prompts for the value.
+2. Turnstile: create a widget for `filipinoworkers-greece.com` and `www.filipinoworkers-greece.com` and put its site key in `TURNSTILE_SITE_KEY`.
+3. Secrets: each command prompts for the value.
    ```bash
    npx wrangler secret put BETTER_AUTH_SECRET
    ```
    ```bash
    npx wrangler secret put TURNSTILE_SECRET_KEY
    ```
-5. Database:
+4. Database:
    ```bash
    npm run db:migrate:remote
    ```
@@ -88,7 +85,7 @@ Ask before running any of these: they create paid resources or change production
    ```bash
    npm run create-admin -- "Name" email@example.com --remote
    ```
-6. Deploy, then attach the custom domain to the `fwg` Worker in the dashboard:
+5. Deploy, then attach the custom domain to the `fwg` Worker in the dashboard:
    ```bash
    npm run deploy
    ```

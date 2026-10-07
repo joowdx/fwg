@@ -70,7 +70,7 @@ export default function BookingDetail() {
       if ('staffIds' in patch) setStaffIds(row.staffIds);
       if ('customerName' in patch) seedDraft(row);
       if ('adminNotes' in patch) setAdminNotes(row.adminNotes ?? '');
-      toast.success(patch.status === 'confirmed' && b?.status !== 'confirmed' ? `Confirmed${b?.customerEmail ? ' and emailed the customer' : ''}` : 'Saved');
+      toast.success(patch.status === 'confirmed' && b?.status !== 'confirmed' ? 'Confirmed' : 'Saved');
     },
     onError: (e, patch) => {
       if (e instanceof ApiError && e.status === 409 && !patch.allowOverlap) setClash({ patch, message: e.message });

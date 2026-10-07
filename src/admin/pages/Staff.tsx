@@ -29,7 +29,7 @@ export default function Staff({ me }: { me: Me }) {
   const { data: team = [], isPending } = useStaff();
   const qc = useQueryClient();
   const [editing, setEditing] = useState<Editing>(null);
-  const [invite, setInvite] = useState<{ link: string; emailed: boolean } | null>(null);
+  const [invite, setInvite] = useState<{ link: string } | null>(null);
   const done = (msg: string) => { qc.invalidateQueries({ queryKey: ['staff'] }); toast.success(msg); };
 
   const patch = useMutation({
@@ -38,12 +38,10 @@ export default function Staff({ me }: { me: Me }) {
     onError: (e) => toast.error(errorText(e)),
   });
   const resend = useMutation({
-    mutationFn: (id: string) => api<{ link: string; emailed: boolean }>(`/admin/staff/${id}/invite`, { method: 'POST' }),
+    mutationFn: (id: string) => api<{ link: string }>(`/admin/staff/${id}/invite`, { method: 'POST' }),
     onSuccess: (r) => {
       setInvite(r);
       qc.invalidateQueries({ queryKey: ['staff'] });
-      if (r.emailed) toast.success('Invite emailed');
-      else toast.error('Email failed — copy the link');
     },
     onError: (e) => toast.error(errorText(e)),
   });
@@ -81,7 +79,7 @@ export default function Staff({ me }: { me: Me }) {
                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${t.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onSelect={() => setEditing({ mode: 'edit', member: t })}>Edit</DropdownMenuItem>
-                      {t.active && <DropdownMenuItem onSelect={() => resend.mutate(t.id)}>{t.hasPassword ? 'Send password reset' : 'Resend invite'}</DropdownMenuItem>}
+                      {t.active && <DropdownMenuItem onSelect={() => resend.mutate(t.id)}>{t.hasPassword ? 'New password link' : 'New invite link'}</DropdownMenuItem>}
                       {t.id !== me.id && (
                         <>
                           <DropdownMenuSeparator />
@@ -105,9 +103,9 @@ export default function Staff({ me }: { me: Me }) {
       <Dialog open={!!invite} onOpenChange={(o) => !o && setInvite(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{invite?.emailed === false ? 'Email failed' : 'Invite sent'}</DialogTitle>
+            <DialogTitle>Set-password link</DialogTitle>
             <DialogDescription>
-              {invite?.emailed === false ? 'The email did not go out. Copy the link and send it by WhatsApp.' : 'We emailed the link. You can also send it by WhatsApp.'} It works for 3 days.
+              Copy this link and send it to them by WhatsApp. It works for 3 days and replaces any earlier link.
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-2">
@@ -121,24 +119,22 @@ export default function Staff({ me }: { me: Me }) {
   );
 }
 
-function MemberDialog({ editing, me, onClose, onSaved }: { editing: NonNullable<Editing>; me: Me; onClose: () => void; onSaved: (invite?: { link: string; emailed: boolean }) => void }) {
+function MemberDialog({ editing, me, onClose, onSaved }: { editing: NonNullable<Editing>; me: Me; onClose: () => void; onSaved: (invite?: { link: string }) => void }) {
   const m = editing.mode === 'edit' ? editing.member : null;
   const [color, setColor] = useState(m?.color ?? COLORS[1]);
   const [role, setRole] = useState<'admin' | 'staff'>(m?.role ?? 'staff');
   const save = useMutation({
     mutationFn: async (body: Record<string, unknown>) => {
       if (!m) {
-        // The server emails the invite and returns the link so it can also go out by WhatsApp.
-        const created = await api<StaffMember & { inviteLink: string; emailed: boolean }>('/admin/staff', { body });
-        return { link: created.inviteLink, emailed: created.emailed };
+        // No email goes out: the admin shares the returned link by WhatsApp.
+        const created = await api<StaffMember & { inviteLink: string }>('/admin/staff', { body });
+        return { link: created.inviteLink };
       }
       await api(`/admin/staff/${m.id}`, { method: 'PATCH', body });
       return undefined;
     },
     onSuccess: (r) => {
       if (!r) toast.success('Saved');
-      else if (r.emailed) toast.success('Invite emailed');
-      else toast.error('Email failed — copy the link');
       onSaved(r);
     },
     onError: (e) => toast.error(errorText(e)),
@@ -156,7 +152,7 @@ function MemberDialog({ editing, me, onClose, onSaved }: { editing: NonNullable<
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{m ? `Edit ${m.name}` : 'Invite a team member'}</DialogTitle>
-          {!m && <DialogDescription>They get an email with a link to set their password.</DialogDescription>}
+          {!m && <DialogDescription>You get a link to send them so they can set their password.</DialogDescription>}
         </DialogHeader>
         <form id="member" onSubmit={submit} className="grid gap-4">
           <div className="grid gap-1.5"><Label htmlFor="m-name">Name</Label><Input id="m-name" name="name" required minLength={2} defaultValue={m?.name} /></div>
@@ -183,7 +179,7 @@ function MemberDialog({ editing, me, onClose, onSaved }: { editing: NonNullable<
           </fieldset>
         </form>
         <DialogFooter>
-          <Button type="submit" form="member" disabled={save.isPending}>{save.isPending ? 'Saving…' : m ? 'Save' : 'Send invite'}</Button>
+          <Button type="submit" form="member" disabled={save.isPending}>{save.isPending ? 'Saving…' : m ? 'Save' : 'Add and get link'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

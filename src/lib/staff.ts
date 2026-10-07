@@ -4,7 +4,6 @@ import { and, asc, eq, like } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '../db';
 import { HttpError } from './api';
-import { sendEmail } from './email';
 
 const { user, account, session, verification } = schema;
 
@@ -50,12 +49,7 @@ export async function sendInvite(userId: string) {
     updatedAt: new Date(),
   });
   const link = new URL(`/admin/set-password?token=${token}`, env.SITE_URL).href;
-  const emailed = await sendEmail({
-    to: u.email,
-    subject: "You're invited to Filipino Workers",
-    text: `Hi ${u.name},\n\nYou have been added to the Filipino Workers team. Set your password here (the link works for 3 days):\n${link}\n\nAfter that, sign in at ${new URL('/admin', env.SITE_URL).href} to see your jobs.`,
-  });
-  return { link, emailed };
+  return { link };
 }
 
 export async function createStaff(input: z.infer<typeof staffCreateSchema>) {
@@ -74,7 +68,7 @@ export async function createStaff(input: z.infer<typeof staffCreateSchema>) {
     updatedAt: new Date(),
   }).returning();
   const invite = await sendInvite(row.id);
-  return { ...row, inviteLink: invite.link, emailed: invite.emailed };
+  return { ...row, inviteLink: invite.link };
 }
 
 export async function updateStaff(id: string, patch: z.infer<typeof staffPatchSchema>, actorId: string) {

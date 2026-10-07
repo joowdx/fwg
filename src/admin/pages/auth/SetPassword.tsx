@@ -31,8 +31,8 @@ export default function SetPassword() {
 
   if (!token) {
     return (
-      <AuthCard title="Link not valid" description="Ask an admin for a new invite, or request a reset link.">
-        <Button asChild variant="outline" className="w-full"><Link to="/forgot">Request a reset link</Link></Button>
+      <AuthCard title="Link not valid" description="Ask an admin to send you a new link.">
+        <Button asChild variant="outline" className="w-full"><Link to="/login">Back to sign in</Link></Button>
       </AuthCard>
     );
   }

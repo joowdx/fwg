@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { db, schema } from '../db';
 import { BOOKING_STATUSES, TIME_WINDOWS } from '../db/schema';
 import { HttpError } from './api';
-import { createBooking, notifyConfirmed, sortAt, ymdSchema, type Booking } from './bookings';
+import { createBooking, sortAt, ymdSchema, type Booking } from './bookings';
 
 const { bookings, bookingStaff, bookingEvents, user } = schema;
 
@@ -196,10 +196,7 @@ export async function updateBooking(id: string, patch: z.infer<typeof bookingPat
   ] as const;
   await db.batch(writes as unknown as [typeof writes[0], ...typeof writes[number][]]);
 
-  const after = await getBooking(id);
-  // Email the customer when a booking becomes confirmed, or a confirmed booking moves.
-  const notify = after.status === 'confirmed' && (before.status !== 'confirmed' || rescheduled);
-  return { booking: after, notify: notify ? () => notifyConfirmed(after) : null };
+  return getBooking(id);
 }
 
 // Bookings taken by phone or message. Everything is checked before the insert, which is a single batch.
@@ -210,8 +207,7 @@ export async function createAdminBooking(input: z.infer<typeof bookingCreateSche
   await checkStaff(team);
   if (!allowOverlap) await checkOverlaps(null, scheduledStart, scheduledEnd, team, status);
   const created = await createBooking(fields, { source, actorId, extra: { status, scheduledStart, scheduledEnd, adminNotes: adminNotes ?? null }, staffIds: team });
-  const booking = await getBooking(created.id);
-  return { booking, notify: status === 'confirmed' ? () => notifyConfirmed(booking) : null };
+  return getBooking(created.id);
 }
 
 export async function markCompleted(id: string, actorId: string) {
