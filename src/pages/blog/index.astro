@@ -1,0 +1,37 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { en as t } from '../../content/en';
+import { getPosts, getSettings } from '../../lib/content';
+import { cachePublic } from '../../lib/cache';
+import { formatDate } from '../../lib/format';
+
+const [s, posts] = await Promise.all([getSettings(), getPosts()]);
+cachePublic(Astro);
+---
+<Layout s={s} title={t.blog.title} description={t.blog.sub}>
+  <section class="mx-auto max-w-[1400px] px-4 pb-28 pt-16 md:px-8 md:pb-44 md:pt-24">
+    <h1 data-reveal class="text-[clamp(3rem,8vw,7.5rem)] font-semibold uppercase leading-[0.88] tracking-[-0.045em]">{t.blog.title}</h1>
+    <p data-reveal style="--i:1" class="mt-6 max-w-[46ch] text-lg leading-relaxed text-muted">{t.blog.sub}</p>
+
+    {posts.length === 0 ? (
+      <p class="mt-16 text-lg text-muted">{t.blog.empty}</p>
+    ) : (
+      <ul class="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {posts.map((p, i) => (
+          <li data-reveal style={`--i:${i % 6}`}>
+            <a href={`/blog/${p.slug}`} class="bezel group block h-full">
+              <article class="core flex h-full flex-col">
+                {p.cover && <img src={p.cover} alt={p.coverAlt ?? ''} width="600" height="400" loading="lazy" class="aspect-[3/2] w-full object-cover" />}
+                <div class="flex flex-1 flex-col gap-3 p-6">
+                  {p.publishedAt && <time datetime={p.publishedAt.toISOString()} class="text-sm text-muted">{formatDate(p.publishedAt)}</time>}
+                  <h2 class="text-2xl font-semibold leading-tight tracking-tight group-hover:underline">{p.title}</h2>
+                  {p.excerpt && <p class="text-muted">{p.excerpt}</p>}
+                </div>
+              </article>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+</Layout>

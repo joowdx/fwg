@@ -1,0 +1,24 @@
+---
+import { Icon } from 'astro-icon/components';
+import { marked } from 'marked';
+import Layout from '../../layouts/Layout.astro';
+import { en as t } from '../../content/en';
+import { getPost, getSettings } from '../../lib/content';
+import { cachePublic } from '../../lib/cache';
+import { formatDate } from '../../lib/format';
+
+const [s, post] = await Promise.all([getSettings(), getPost(Astro.params.slug!)]);
+if (!post) return Astro.rewrite('/404');
+cachePublic(Astro);
+const body = await marked.parse(post.body);
+---
+<Layout s={s} title={post.title} description={post.excerpt || undefined} image={post.cover ?? undefined}>
+  <article class="mx-auto max-w-3xl px-4 pb-28 pt-16 md:px-8 md:pb-44 md:pt-24">
+    <a href="/blog" class="inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-ink"><Icon name="ph:arrow-left-light" class="size-4" aria-hidden="true" />{t.blog.back}</a>
+    {post.publishedAt && <time datetime={post.publishedAt.toISOString()} class="mt-10 block text-sm text-muted">{formatDate(post.publishedAt)}</time>}
+    <h1 class="mt-3 text-[clamp(2.5rem,6vw,4.5rem)] font-semibold leading-[0.95] tracking-[-0.04em] text-balance">{post.title}</h1>
+    {post.excerpt && <p class="mt-6 text-xl leading-relaxed text-muted">{post.excerpt}</p>}
+    {post.cover && <img src={post.cover} alt={post.coverAlt ?? ''} width="1200" height="800" class="mt-10 aspect-[3/2] w-full rounded-[2rem] object-cover" />}
+    <div class="prose mt-12" set:html={body} />
+  </article>
+</Layout>

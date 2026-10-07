@@ -1,52 +1,53 @@
 ---
 import { Icon } from 'astro-icon/components';
 import type { Copy } from '../content/en';
-interface Props { t: Copy }
-const { t } = Astro.props;
-const [home, office, construction, yacht] = t.services.featured;
-// Bento: home (tall) | office, construction (stacked) | yacht (wide) + extras cell.
-const cells = [
-  { item: home, cls: 'md:col-span-3 md:row-span-2', ratio: 'aspect-[4/3] md:aspect-auto md:h-full' },
-  { item: office, cls: 'md:col-span-3', ratio: 'aspect-[16/9]' },
-  { item: construction, cls: 'md:col-span-3', ratio: 'aspect-[16/9]' },
-  { item: yacht, cls: 'md:col-span-4', ratio: 'aspect-[16/9]' },
-];
+import type { Service } from '../lib/content';
+import type { Settings } from '../lib/settings';
+interface Props { t: Copy; s: Settings; services: Service[] }
+const { t, s, services } = Astro.props;
+const featured = services.filter((x) => x.featured);
+const more = services.filter((x) => !x.featured);
 ---
-<section id="services" class="mx-auto max-w-6xl px-4 py-24 md:px-6 md:py-32">
-  <h2 data-reveal class="text-4xl font-bold tracking-[-0.03em] md:text-5xl">{t.services.title}</h2>
-  <p data-reveal style="--i:1" class="mt-4 max-w-[52ch] text-lg leading-relaxed text-muted">{t.services.sub}</p>
+<section id="services" class="mx-auto max-w-[1400px] px-4 pb-24 pt-28 md:px-8 md:pb-36 md:pt-44">
+  <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+    <h2 data-reveal class="text-[clamp(3rem,8vw,7.5rem)] font-semibold uppercase leading-[0.88] tracking-[-0.045em]">{s.home.servicesTitle}</h2>
+    <p data-reveal style="--i:1" class="max-w-[34ch] text-lg leading-relaxed text-muted">{s.home.servicesSub}</p>
+  </div>
 
-  <div class="mt-14 grid grid-cols-1 gap-4 md:grid-cols-6 md:gap-5">
-    {cells.map(({ item, cls, ratio }, i) => (
-      <a href="#book" data-service={item.title} aria-label={`${t.cta.book}: ${item.title}`} data-reveal style={`--i:${i}`} class:list={['bezel group block transition-transform duration-500 ease-spring active:scale-[0.99]', cls]}>
-        <div class="core relative h-full">
-          <img src={item.image} alt={item.alt} loading="lazy" width="1000" height="667" class:list={['w-full object-cover transition-transform duration-[1.2s] ease-spring group-hover:scale-[1.04]', ratio]} />
-          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0a0a0a]/85 via-[#0a0a0a]/40 to-transparent p-6 pt-20 text-white">
-            <h3 class="flex items-center justify-between gap-4 text-xl font-semibold tracking-tight">
-              {item.title}
-              <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/15 backdrop-blur transition-transform duration-500 ease-spring group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:bg-white group-hover:text-[#0a0a0a]">
-                <Icon name="ph:arrow-up-right-light" class="size-5" aria-hidden="true" />
-              </span>
-            </h3>
-            <p class="mt-1.5 max-w-[40ch] text-sm leading-relaxed text-white/80">{item.body}</p>
+  <!-- Sticky stack: each card pins slightly lower than the last, so they pile up as you scroll. -->
+  <div class="mt-16 md:mt-24">
+    {featured.map((svc, i) => (
+      <article class="sticky mb-6 md:mb-10" style={`top: calc(1.5rem + ${i} * 1.75rem)`}>
+        <div class="bezel !rounded-[2.5rem]">
+          <div class="core !rounded-[calc(2.5rem-0.375rem)] grid md:h-[min(60dvh,520px)] md:grid-cols-2">
+            <div class="flex flex-col gap-8 p-7 md:p-12">
+              <div class="flex items-start gap-5 md:gap-7">
+                <span class="text-5xl font-semibold leading-none tracking-[-0.06em] text-ink/15 md:text-7xl">{String(i + 1).padStart(2, '0')}</span>
+                <h3 class="pt-1 text-4xl font-semibold leading-[0.95] tracking-[-0.035em] md:text-6xl"><a href={`/services/${svc.slug}`} class="hover:underline">{svc.title}</a></h3>
+              </div>
+              <p class="max-w-[36ch] text-lg leading-relaxed text-muted">{svc.summary}</p>
+              <a href="#book" data-service={svc.title} class="group mt-auto inline-flex w-max items-center gap-3 rounded-full bg-ink py-2 pl-6 pr-2 font-semibold text-bg transition-transform duration-500 ease-spring active:scale-[0.98]">
+                {t.services.pick}
+                <span class="flex size-10 items-center justify-center rounded-full bg-accent text-accent-ink transition-transform duration-500 ease-spring group-hover:rotate-45"><Icon name="ph:arrow-up-right-light" class="size-5" aria-hidden="true" /></span>
+              </a>
+            </div>
+            {svc.image && <img src={svc.image} alt={svc.imageAlt ?? ''} width="900" height="900" loading="lazy" class="aspect-[4/3] size-full object-cover md:aspect-auto" />}
           </div>
         </div>
-      </a>
+      </article>
     ))}
-    <article data-reveal style="--i:4" class="bezel md:col-span-2">
-      <div class="core h-full bg-accent-soft p-6">
-        <h3 class="text-lg font-semibold tracking-tight">{t.services.moreTitle}</h3>
-        <p class="mt-1 text-sm text-muted">{t.services.moreHint}</p>
-        <ul class="mt-5 flex flex-wrap gap-2">
-          {t.services.more.map((s) => (
-            <li>
-              <a href="#book" data-service={s} class="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-sm text-ink ring-1 ring-line transition-all duration-300 ease-spring hover:ring-accent hover:text-accent active:scale-[0.97]">
-                {s}<Icon name="ph:arrow-up-right-light" class="size-4 text-accent" aria-hidden="true" />
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </article>
+  </div>
+
+  <div class="mt-20 md:mt-28">
+    <p data-reveal class="text-sm font-medium uppercase tracking-[0.18em] text-muted">{s.home.moreTitle} · {t.services.moreHint}</p>
+    <ul class="mt-6 flex flex-wrap gap-3">
+      {more.map((m, i) => (
+        <li data-reveal style={`--i:${i}`}>
+          <a href="#book" data-service={m.title} class="group inline-flex items-center gap-3 rounded-full py-3 pl-6 pr-3 text-xl font-medium ring-1 ring-line transition-all duration-500 ease-spring hover:bg-accent hover:text-accent-ink hover:ring-transparent active:scale-[0.97] md:text-2xl">
+            {m.title}<Icon name="ph:plus-light" class="size-6 transition-transform duration-500 ease-spring group-hover:rotate-90" aria-hidden="true" />
+          </a>
+        </li>
+      ))}
+    </ul>
   </div>
 </section>

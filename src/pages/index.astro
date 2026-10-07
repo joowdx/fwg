@@ -1,28 +1,23 @@
 ---
-import Base from '../layouts/Base.astro';
-import Nav from '../components/Nav.astro';
+import Layout from '../layouts/Layout.astro';
 import Hero from '../components/Hero.astro';
 import Services from '../components/Services.astro';
 import About from '../components/About.astro';
 import Reviews from '../components/Reviews.astro';
-import Faq from '../components/Faq.astro';
 import Booking from '../components/Booking.astro';
-import Contact from '../components/Contact.astro';
-import Footer from '../components/Footer.astro';
-import MobileBar from '../components/MobileBar.astro';
+import Faq from '../components/Faq.astro';
 import { en as t } from '../content/en';
+import { getFaqs, getServices, getSettings, getTestimonials } from '../lib/content';
+import { cachePublic } from '../lib/cache';
+
+const [s, services, reviews, faqs] = await Promise.all([getSettings(), getServices(), getTestimonials({ featured: true }), getFaqs()]);
+cachePublic(Astro);
 ---
-<Base t={t}>
-  <Nav t={t} />
-  <main>
-    <Hero t={t} />
-    <Services t={t} />
-    <About t={t} />
-    <Reviews t={t} />
-    <Booking t={t} />
-    <Faq t={t} />
-    <Contact t={t} />
-  </main>
-  <Footer t={t} />
-  <MobileBar t={t} />
-</Base>
+<Layout s={s} overlay>
+  <Hero t={t} s={s} services={services} />
+  <Services t={t} s={s} services={services} />
+  <About s={s} />
+  {reviews.length > 0 && <Reviews t={t} title={s.home.reviewsTitle} items={reviews.slice(0, 3)} more />}
+  <Booking t={t} s={s} services={services} />
+  {faqs.length > 0 && <Faq title={s.home.faqTitle} items={faqs} />}
+</Layout>

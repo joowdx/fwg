@@ -1,0 +1,34 @@
+---
+import { Icon } from 'astro-icon/components';
+import { marked } from 'marked';
+import Layout from '../../layouts/Layout.astro';
+import { en as t } from '../../content/en';
+import { getService, getSettings } from '../../lib/content';
+import { cachePublic } from '../../lib/cache';
+
+const [s, svc] = await Promise.all([getSettings(), getService(Astro.params.slug!)]);
+if (!svc) return Astro.rewrite('/404');
+cachePublic(Astro);
+const body = svc.body ? await marked.parse(svc.body) : '';
+---
+<Layout s={s} title={svc.title} description={svc.summary || s.home.servicesSub} image={svc.image ?? undefined}>
+  <article class="mx-auto max-w-[1400px] px-4 pb-28 pt-16 md:px-8 md:pb-44 md:pt-24">
+    <a href="/services" class="inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-ink"><Icon name="ph:arrow-left-light" class="size-4" aria-hidden="true" />{t.services.all}</a>
+    <div class="mt-8 grid gap-12 md:grid-cols-[1.1fr_0.9fr] md:items-start">
+      <div>
+        <h1 data-reveal class="text-[clamp(2.75rem,7vw,6.5rem)] font-semibold uppercase leading-[0.88] tracking-[-0.045em]">{svc.title}</h1>
+        {svc.summary && <p data-reveal style="--i:1" class="mt-8 max-w-[46ch] text-xl leading-relaxed text-muted">{svc.summary}</p>}
+        {body && <div class="prose mt-10" set:html={body} />}
+        <a href={`/?service=${encodeURIComponent(svc.slug)}#book`} class="group mt-12 inline-flex items-center gap-3 rounded-full bg-accent py-2 pl-6 pr-2 font-semibold text-accent-ink transition-transform duration-500 ease-spring active:scale-[0.98]">
+          {t.services.pick}
+          <span class="flex size-10 items-center justify-center rounded-full bg-black/10 transition-transform duration-500 ease-spring group-hover:rotate-45"><Icon name="ph:arrow-up-right-light" class="size-5" aria-hidden="true" /></span>
+        </a>
+      </div>
+      {svc.image && (
+        <div data-reveal style="--i:2" class="bezel !rounded-[2.5rem] md:sticky md:top-10">
+          <img src={svc.image} alt={svc.imageAlt ?? ''} width="900" height="1100" class="core !rounded-[calc(2.5rem-0.375rem)] aspect-[4/5] w-full object-cover" />
+        </div>
+      )}
+    </div>
+  </article>
+</Layout>

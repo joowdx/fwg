@@ -1,0 +1,13 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Reviews from '../components/Reviews.astro';
+import { en as t } from '../content/en';
+import { getSettings, getTestimonials } from '../lib/content';
+import { cachePublic } from '../lib/cache';
+
+const [s, reviews] = await Promise.all([getSettings(), getTestimonials()]);
+cachePublic(Astro);
+---
+<Layout s={s} title={t.reviews.pageTitle} description={`${s.home.reviewsTitle}: reviews of ${s.contact.name}, ${s.contact.city}.`}>
+  <Reviews t={t} title={s.home.reviewsTitle} items={reviews} heading="h1" />
+</Layout>

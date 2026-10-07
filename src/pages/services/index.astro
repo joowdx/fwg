@@ -1,0 +1,35 @@
+---
+import { Icon } from 'astro-icon/components';
+import Layout from '../../layouts/Layout.astro';
+import { en as t } from '../../content/en';
+import { getServices, getSettings } from '../../lib/content';
+import { cachePublic } from '../../lib/cache';
+
+const [s, services] = await Promise.all([getSettings(), getServices()]);
+cachePublic(Astro);
+---
+<Layout s={s} title={t.services.pageTitle} description={s.home.servicesSub}>
+  <section class="mx-auto max-w-[1400px] px-4 pb-28 pt-16 md:px-8 md:pb-44 md:pt-24">
+    <h1 data-reveal class="text-[clamp(3rem,8vw,7.5rem)] font-semibold uppercase leading-[0.88] tracking-[-0.045em]">{s.home.servicesTitle}</h1>
+    <p data-reveal style="--i:1" class="mt-6 max-w-[46ch] text-lg leading-relaxed text-muted">{s.home.servicesSub}</p>
+
+    <ul class="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {services.map((svc, i) => (
+        <li data-reveal style={`--i:${i % 6}`}>
+          <a href={`/services/${svc.slug}`} class="bezel group block h-full">
+            <div class="core flex h-full flex-col">
+              {svc.image && <img src={svc.image} alt={svc.imageAlt ?? ''} width="600" height="450" loading="lazy" class="aspect-[4/3] w-full object-cover" />}
+              <div class="flex flex-1 flex-col gap-3 p-6">
+                <h2 class="text-2xl font-semibold tracking-tight">{svc.title}</h2>
+                {svc.summary && <p class="text-muted">{svc.summary}</p>}
+                <span class="mt-auto flex items-center gap-2 pt-3 text-sm font-semibold">
+                  {t.services.details}<Icon name="ph:arrow-right-light" class="size-4 transition-transform duration-500 ease-spring group-hover:translate-x-1" aria-hidden="true" />
+                </span>
+              </div>
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</Layout>

@@ -1,45 +1,59 @@
 ---
 import '../styles/global.css';
-import { site } from '../site';
-import type { Copy } from '../content/en';
+import Chrome from '../components/Chrome.astro';
+import Footer from '../components/Footer.astro';
+import { en as t } from '../content/en';
+import type { Settings } from '../lib/settings';
 
-import VariantSwitcher from '../components/VariantSwitcher.astro';
-
-interface Props { t: Copy; variant?: 1 | 2 | 3 }
-const { t, variant = 1 } = Astro.props;
+interface Props {
+  s: Settings;
+  title?: string;
+  description?: string;
+  image?: string;
+  // Transparent header over a dark hero (home); solid header everywhere else.
+  overlay?: boolean;
+  noindex?: boolean;
+}
+const { s, title, description, image, overlay = false, noindex = false } = Astro.props;
+const c = s.contact;
+const pageTitle = title ? `${title} · ${c.name}` : s.seo.title;
+const desc = description ?? s.seo.description;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const ogImage = new URL(image ?? s.hero.image, Astro.site).href;
 
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'HouseCleaningService',
-  name: site.name,
-  url: site.url,
-  image: `${site.url}/logo.jpg`,
-  telephone: site.phoneDisplay,
-  email: site.email,
-  areaServed: 'Athens, Greece',
+  name: c.name,
+  url: c.url,
+  image: new URL('/logo.jpg', Astro.site).href,
+  telephone: c.phoneDisplay,
+  email: c.email,
+  areaServed: c.city,
   address: { '@type': 'PostalAddress', addressLocality: 'Athens', addressCountry: 'GR' },
-  sameAs: [site.facebook, site.instagram],
+  sameAs: [c.facebook, c.instagram].filter(Boolean),
 };
 ---
 <!doctype html>
-<html lang={t.meta.lang} data-variant={variant}>
+<html lang={t.lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{t.meta.title}</title>
-    <meta name="description" content={t.meta.description} />
-    <link rel="canonical" href={site.url} />
-    {variant !== 1 && <meta name="robots" content="noindex" />}
+    <title>{pageTitle}</title>
+    <meta name="description" content={desc} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content={t.meta.title} />
-    <meta property="og:description" content={t.meta.description} />
-    <meta property="og:url" content={site.url} />
-    <meta property="og:image" content={`${site.url}/images/hero.webp`} />
-    <link rel="preload" as="image" href="/images/hero.webp" fetchpriority="high" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    {overlay && <link rel="preload" as="image" href={s.hero.image} fetchpriority="high" />}
+    <link rel="alternate" type="application/rss+xml" title={`${c.name} blog`} href="/rss.xml" />
     <script is:inline>
       // Runs before paint: enables reveal styles and applies a saved theme without a flash.
       document.documentElement.classList.add('js');
@@ -51,8 +65,11 @@ const jsonLd = {
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </head>
   <body class="font-sans">
-    <slot />
-    {site.showVariants && <VariantSwitcher current={variant} />}
+    <Chrome t={t} s={s} overlay={overlay} />
+    <main class="overflow-x-clip">
+      <slot />
+    </main>
+    <Footer t={t} s={s} />
     <script>
       const io = new IntersectionObserver(
         (entries) => entries.forEach((e) => {
