@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { Toaster } from '@/admin/components/ui/sonner';
 import { TooltipProvider } from '@/admin/components/ui/tooltip';
@@ -8,21 +8,23 @@ import Shell from '@/admin/components/Shell';
 import Login from '@/admin/pages/auth/Login';
 import Forgot from '@/admin/pages/auth/Forgot';
 import SetPassword from '@/admin/pages/auth/SetPassword';
-import Dashboard from '@/admin/pages/Dashboard';
-import Bookings from '@/admin/pages/Bookings';
-import BookingDetail from '@/admin/pages/BookingDetail';
-import Calendar from '@/admin/pages/Calendar';
-import Staff from '@/admin/pages/Staff';
-import Faqs from '@/admin/pages/Faqs';
-import Posts from '@/admin/pages/Posts';
-import Reviews from '@/admin/pages/Reviews';
-import PostEdit from '@/admin/pages/PostEdit';
-import Services from '@/admin/pages/Services';
-import Settings from '@/admin/pages/Settings';
-import ServiceEdit from '@/admin/pages/ServiceEdit';
-import MySchedule from '@/admin/pages/MySchedule';
-import JobDetail from '@/admin/pages/JobDetail';
-import Profile from '@/admin/pages/Profile';
+
+// Pages load on first visit so the calendar and editors don't weigh down sign-in.
+const Dashboard = lazy(() => import('@/admin/pages/Dashboard'));
+const Bookings = lazy(() => import('@/admin/pages/Bookings'));
+const BookingDetail = lazy(() => import('@/admin/pages/BookingDetail'));
+const Calendar = lazy(() => import('@/admin/pages/Calendar'));
+const Staff = lazy(() => import('@/admin/pages/Staff'));
+const Faqs = lazy(() => import('@/admin/pages/Faqs'));
+const Posts = lazy(() => import('@/admin/pages/Posts'));
+const Reviews = lazy(() => import('@/admin/pages/Reviews'));
+const PostEdit = lazy(() => import('@/admin/pages/PostEdit'));
+const Services = lazy(() => import('@/admin/pages/Services'));
+const Settings = lazy(() => import('@/admin/pages/Settings'));
+const ServiceEdit = lazy(() => import('@/admin/pages/ServiceEdit'));
+const MySchedule = lazy(() => import('@/admin/pages/MySchedule'));
+const JobDetail = lazy(() => import('@/admin/pages/JobDetail'));
+const Profile = lazy(() => import('@/admin/pages/Profile'));
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: (n, err) => n < 2 && !(err as { status?: number }).status, refetchOnWindowFocus: true } },
@@ -41,7 +43,7 @@ function Guard({ children, admin }: { children: (me: Me) => ReactNode; admin?: b
   if (!data) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   const me = data.user as unknown as Me;
   if (admin && me.role !== 'admin') return <Navigate to="/" replace />;
-  return <Shell me={me}>{children(me)}</Shell>;
+  return <Shell me={me}><Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>{children(me)}</Suspense></Shell>;
 }
 
 export default function App() {
