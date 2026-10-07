@@ -34,6 +34,9 @@ export async function uploadImage(file: File, userId: string) {
   return { url: MEDIA_PREFIX + key };
 }
 
+// Upload URLs mentioned in a markdown body.
+export const mediaIn = (text: string) => text.match(/\/media\/[\w./-]+/g) ?? [];
+
 const keyOf = (url: string) => (url.startsWith(MEDIA_PREFIX) ? url.slice(MEDIA_PREFIX.length) : null);
 
 // Whether the text column contains the URL. instr() rather than LIKE: D1 caps LIKE patterns at 50 bytes.

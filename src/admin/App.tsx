@@ -13,6 +13,8 @@ import Bookings from '@/admin/pages/Bookings';
 import BookingDetail from '@/admin/pages/BookingDetail';
 import Calendar from '@/admin/pages/Calendar';
 import Staff from '@/admin/pages/Staff';
+import Posts from '@/admin/pages/Posts';
+import PostEdit from '@/admin/pages/PostEdit';
 import Services from '@/admin/pages/Services';
 import ServiceEdit from '@/admin/pages/ServiceEdit';
 import MySchedule from '@/admin/pages/MySchedule';
@@ -58,6 +60,8 @@ export default function App() {
             <Route path="/staff" element={<Guard admin>{(me) => <Staff me={me} />}</Guard>} />
             <Route path="/services" element={<Guard admin>{() => <Services />}</Guard>} />
             <Route path="/services/:id" element={<Guard admin>{() => <ServiceEdit />}</Guard>} />
+            <Route path="/posts" element={<Guard admin>{() => <Posts />}</Guard>} />
+            <Route path="/posts/:id" element={<Guard admin>{() => <PostEdit />}</Guard>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

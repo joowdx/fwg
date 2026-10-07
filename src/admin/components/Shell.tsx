@@ -1,4 +1,4 @@
-import { CalendarDays, ClipboardList, LayoutDashboard, LogOut, Menu, UserRound, Users, CalendarCheck, Sparkles } from 'lucide-react';
+import { CalendarDays, ClipboardList, LayoutDashboard, LogOut, Menu, UserRound, Users, CalendarCheck, Sparkles, Newspaper } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router';
 import { Button } from '@/admin/components/ui/button';
@@ -12,6 +12,7 @@ const ADMIN_NAV = [
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/staff', label: 'Team', icon: Users },
   { to: '/services', label: 'Services', icon: Sparkles },
+  { to: '/posts', label: 'Blog', icon: Newspaper },
   { to: '/schedule', label: 'My jobs', icon: CalendarCheck },
 ];
 const STAFF_NAV = [{ to: '/', label: 'My jobs', icon: CalendarCheck, end: true }];

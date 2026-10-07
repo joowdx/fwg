@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
-import { marked } from 'marked';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
+import { MarkdownEditor } from '@/admin/components/MarkdownEditor';
 import { Gallery, MainPhoto, type Photo } from '@/admin/components/Photos';
 import { PageHeader } from '@/admin/components/Shell';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/admin/components/ui/alert-dialog';
@@ -12,7 +12,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/admin/components/ui/
 import { Input } from '@/admin/components/ui/input';
 import { Label } from '@/admin/components/ui/label';
 import { Switch } from '@/admin/components/ui/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/admin/components/ui/tabs';
 import { Textarea } from '@/admin/components/ui/textarea';
 import { api, ApiError, errorText } from '@/admin/lib/api';
 import { discardUpload } from '@/admin/lib/upload';
@@ -116,17 +115,9 @@ function ServiceForm({ service }: { service: Service | null }) {
           <Card>
             <CardHeader><CardTitle>Full description</CardTitle></CardHeader>
             <CardContent>
-              <Tabs defaultValue="write">
-                <TabsList><TabsTrigger value="write">Write</TabsTrigger><TabsTrigger value="preview">Preview</TabsTrigger></TabsList>
-                <TabsContent value="write">
-                  <Textarea rows={14} value={body} onChange={(e) => setBody(e.target.value)} className="font-mono text-sm"
-                    placeholder={'What is included, who it is for, how long it takes.\n\n## Headings start with ##\n- Lists start with a dash\n**Bold** for emphasis'} />
-                  <p className="mt-2 text-xs text-muted-foreground">Shown on the service's own page. Supports Markdown.</p>
-                </TabsContent>
-                <TabsContent value="preview">
-                  <div className="prose min-h-40 rounded-md border p-4" dangerouslySetInnerHTML={{ __html: marked.parse(body || '_Nothing yet._', { async: false }) }} />
-                </TabsContent>
-              </Tabs>
+              <MarkdownEditor value={body} onChange={setBody} rows={14}
+                placeholder={'What is included, who it is for, how long it takes.\n\n## Headings start with ##\n- Lists start with a dash'} />
+              <p className="mt-2 text-xs text-muted-foreground">Shown on the service's own page.</p>
             </CardContent>
           </Card>
           <Card>

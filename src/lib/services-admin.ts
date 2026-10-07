@@ -3,7 +3,7 @@ import { and, asc, eq, ne } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '../db';
 import { HttpError } from './api';
-import { LOCAL_IMAGE, releaseMedia } from './media';
+import { LOCAL_IMAGE, mediaIn, releaseMedia } from './media';
 
 const { services, servicePhotos } = schema;
 const LOCALE = 'en';
@@ -80,6 +80,7 @@ export async function updateService(id: string, { photos, ...patch }: z.infer<ty
   const dropped = [
     ...(patch.image !== undefined && patch.image !== before.image ? [before.image] : []),
     ...(photos ? before.photos.filter((p) => !photos.some((n) => n.url === p.url)).map((p) => p.url) : []),
+    ...(patch.body !== undefined ? mediaIn(before.body).filter((u) => !patch.body!.includes(u)) : []),
   ];
   await releaseMedia(dropped);
   return getServiceById(id);
@@ -88,7 +89,7 @@ export async function updateService(id: string, { photos, ...patch }: z.infer<ty
 export async function deleteService(id: string) {
   const before = await getServiceById(id);
   await db.delete(services).where(eq(services.id, id)); // photos cascade
-  await releaseMedia([before.image, ...before.photos.map((p) => p.url)]);
+  await releaseMedia([before.image, ...before.photos.map((p) => p.url), ...mediaIn(before.body)]);
 }
 
 export async function reorderServices(ids: string[]) {
