@@ -82,6 +82,15 @@ const jsonLd = {
         if (el.getBoundingClientRect().top < innerHeight) el.classList.add('is-in');
         else io.observe(el);
       });
+
+      // Typing "admin" anywhere outside a form field opens the admin sign-in.
+      let typed = '';
+      addEventListener('keydown', (e) => {
+        const el = e.target as HTMLElement;
+        if (e.metaKey || e.ctrlKey || e.altKey || el.closest('input, textarea, select, [contenteditable]')) return;
+        typed = (typed + e.key.toLowerCase()).slice(-5);
+        if (typed === 'admin') location.assign('/admin');
+      });
     </script>
   </body>
 </html>
