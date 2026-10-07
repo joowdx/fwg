@@ -24,5 +24,5 @@ const sql = [
 
 execFileSync('npx', ['wrangler', 'd1', 'execute', 'fwg', remote ? '--remote' : '--local', '--command', sql], { stdio: 'inherit' });
 
-const base = remote ? 'https://www.filipinoworkers-greece.com' : 'http://localhost:4321';
+const base = remote ? 'https://fwg.joowdx.workers.dev' : 'http://localhost:4321';
 console.log(`\nAdmin created. Set the password within 3 days:\n${base}/admin/set-password?token=${token}\n`);
