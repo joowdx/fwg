@@ -4,8 +4,9 @@ export const en = {
   lang: 'en',
   nav: {
     links: [
+      { href: '/', label: 'Home', icon: 'ph:house-light' },
       { href: '/services', label: 'Services', icon: 'ph:broom-light' },
-      { href: '/#about', label: 'About', icon: 'ph:users-three-light' },
+      { href: '/about', label: 'About', icon: 'ph:users-three-light' },
       { href: '/testimonials', label: 'Reviews', icon: 'ph:chat-teardrop-text-light' },
       { href: '/blog', label: 'Blog', icon: 'ph:article-light' },
     ],

@@ -1,8 +1,8 @@
 ---
 import { Icon } from 'astro-icon/components';
 import type { Settings } from '../lib/settings';
-interface Props { s: Settings }
-const { s } = Astro.props;
+interface Props { s: Settings; heading?: 'h1' | 'h2' }
+const { s, heading: H = 'h2' } = Astro.props;
 const a = s.about;
 ---
 <section id="about" class="bg-[#0a0a0a] text-white">
@@ -23,7 +23,7 @@ const a = s.about;
     </div>
 
     <div class="flex flex-col justify-center">
-      <h2 data-reveal class="text-[clamp(2.75rem,5.5vw,5rem)] font-semibold uppercase leading-[0.9] tracking-[-0.04em] text-balance">{a.title}</h2>
+      <H data-reveal class="text-[clamp(2.75rem,5.5vw,5rem)] font-semibold uppercase leading-[0.9] tracking-[-0.04em] text-balance">{a.title}</H>
       <p data-reveal style="--i:1" class="mt-8 max-w-[46ch] text-lg leading-relaxed text-white/65">{a.body}</p>
       <ul class="mt-12 divide-y divide-white/10 border-y border-white/10">
         {a.values.map((v, i) => (

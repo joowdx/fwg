@@ -7,7 +7,7 @@ import type { Settings } from '../lib/settings';
 interface Props { t: Copy; s: Settings; overlay: boolean }
 const { t, s, overlay } = Astro.props;
 const path = Astro.url.pathname;
-const current = (href: string) => !href.includes('#') && (path === href || path.startsWith(`${href}/`));
+const current = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`));
 ---
 <header class:list={['inset-x-0 top-0 z-30 px-4 pt-5 md:px-8 md:pt-7', overlay ? 'absolute text-white' : 'relative']}>
   <div class="mx-auto flex max-w-[1400px] items-center justify-between">
@@ -22,7 +22,7 @@ const current = (href: string) => !href.includes('#') && (path === href || path.
 <nav aria-label="Main" class="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 md:bottom-6">
   <div class="flex items-center gap-1 rounded-full bg-[#0a0a0a]/85 p-1.5 text-white shadow-[0_20px_50px_-15px_rgb(0_0_0/0.6)] ring-1 ring-white/10 backdrop-blur-xl">
     {t.nav.links.map((l) => (
-      <a href={l.href} aria-label={l.label} aria-current={current(l.href) ? 'page' : undefined} class="flex h-12 items-center gap-2 rounded-full px-3.5 text-sm text-white/70 transition-colors duration-300 hover:bg-white/10 hover:text-white aria-[current=page]:bg-white/10 aria-[current=page]:text-white md:px-4">
+      <a href={l.href} aria-label={l.label} aria-current={current(l.href) ? 'page' : undefined} class="flex h-12 items-center gap-2 rounded-full px-3 text-sm text-white/70 transition-colors duration-300 hover:bg-white/10 hover:text-white aria-[current=page]:bg-white/10 aria-[current=page]:text-white md:px-4">
         <Icon name={l.icon} class="size-5" aria-hidden="true" /><span class="hidden md:inline">{l.label}</span>
       </a>
     ))}

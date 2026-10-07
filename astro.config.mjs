@@ -20,7 +20,7 @@ export default defineConfig({
   redirects: {
     '/services-assortment': '/services',
     '/our-cleaning-services': '/services',
-    '/about-us': '/#about',
+    '/about-us': '/about',
     '/contact': '/#book',
   },
 
