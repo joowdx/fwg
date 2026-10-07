@@ -1,0 +1,13 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Booking from '../../components/Booking.astro';
+import { en as t } from '../../content/en';
+import { getServices, getSettings } from '../../lib/content';
+import { cachePublic } from '../../lib/cache';
+
+const [s, services] = await Promise.all([getSettings(), getServices()]);
+cachePublic(Astro);
+---
+<Layout s={s} title={t.cta.book} description={s.home.bookingSub}>
+  <Booking t={t} s={s} services={services} />
+</Layout>

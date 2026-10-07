@@ -4,7 +4,7 @@ import Hero from '../components/Hero.astro';
 import Services from '../components/Services.astro';
 import About from '../components/About.astro';
 import Reviews from '../components/Reviews.astro';
-import Booking from '../components/Booking.astro';
+import BookCta from '../components/BookCta.astro';
 import Faq from '../components/Faq.astro';
 import { en as t } from '../content/en';
 import { getFaqs, getServices, getSettings, getTestimonials } from '../lib/content';
@@ -18,6 +18,6 @@ cachePublic(Astro);
   <Services t={t} s={s} services={services} />
   <About s={s} />
   {reviews.length > 0 && <Reviews t={t} title={s.home.reviewsTitle} items={reviews.slice(0, 3)} more />}
-  <Booking t={t} s={s} services={services} />
+  <BookCta t={t} s={s} />
   {faqs.length > 0 && <Faq title={s.home.faqTitle} items={faqs} />}
 </Layout>

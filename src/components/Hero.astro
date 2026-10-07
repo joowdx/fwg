@@ -9,7 +9,7 @@ const h = s.hero;
 const hasHighlight = Boolean(h.highlight) && h.title.includes(h.highlight);
 const [before, after] = hasHighlight ? h.title.split(h.highlight) : [h.title, ''];
 const ring = s.about.values.map((v) => v.title).join(' · ') + ' · ';
-const marquee = services.map((x) => x.title);
+const marquee = services.map((x) => ({ title: x.title, slug: x.slug }));
 ---
 <section id="top" class="relative isolate flex min-h-[100dvh] flex-col justify-end overflow-hidden bg-[#0a0a0a] text-white">
   <img src={h.image} alt={h.imageAlt} width="1600" height="900" fetchpriority="high" class="hero-zoom absolute inset-0 -z-10 size-full object-cover opacity-70" />
@@ -23,7 +23,7 @@ const marquee = services.map((x) => x.title);
       <div data-reveal style="--i:1" class="max-w-md">
         <p class="text-lg leading-relaxed text-white/75 md:text-xl">{h.sub}</p>
         <div class="mt-8 flex flex-wrap gap-3">
-          <a href="#book" class="group inline-flex items-center gap-3 rounded-full bg-accent py-2 pl-6 pr-2 font-semibold text-accent-ink transition-transform duration-500 ease-spring active:scale-[0.98]">
+          <a href="/book" class="group inline-flex items-center gap-3 rounded-full bg-accent py-2 pl-6 pr-2 font-semibold text-accent-ink transition-transform duration-500 ease-spring active:scale-[0.98]">
             {t.cta.book}
             <span class="flex size-10 items-center justify-center rounded-full bg-black/10 transition-transform duration-500 ease-spring group-hover:rotate-45"><Icon name="ph:arrow-up-right-light" class="size-5" aria-hidden="true" /></span>
           </a>
@@ -52,7 +52,7 @@ const marquee = services.map((x) => x.title);
       <ul class="flex shrink-0 items-center gap-10" aria-hidden={dup === 1 ? 'true' : undefined}>
         {marquee.map((m) => (
           <li class="flex items-center gap-10">
-            <a href="#book" data-service={m} tabindex={dup === 1 ? -1 : undefined} class="whitespace-nowrap text-3xl font-semibold uppercase tracking-[-0.02em] hover:underline md:text-5xl">{m}</a>
+            <a href={`/book?service=${encodeURIComponent(m.slug)}`} tabindex={dup === 1 ? -1 : undefined} class="whitespace-nowrap text-3xl font-semibold uppercase tracking-[-0.02em] hover:underline md:text-5xl">{m.title}</a>
             <Icon name="ph:asterisk-light" class="size-7 md:size-9" aria-hidden="true" />
           </li>
         ))}

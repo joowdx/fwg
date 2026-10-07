@@ -1,4 +1,4 @@
-// Booking form: service preselect (from [data-service] links or ?service=slug), date limits, lazy Turnstile, and submit to /api/bookings.
+// Booking form: service preselect (?service=slug), date limits, lazy Turnstile, and submit to /api/bookings.
 declare global {
   interface Window {
     turnstile?: {
@@ -36,9 +36,6 @@ if (section && form) {
   };
 
   picks.forEach((p) => p.addEventListener('change', syncMessages));
-  document.querySelectorAll<HTMLElement>('a[data-service]').forEach((a) =>
-    a.addEventListener('click', () => pick((p) => p.dataset.title === a.dataset.service)),
-  );
   const slug = new URLSearchParams(location.search).get('service');
   if (slug) pick((p) => p.dataset.slug === slug);
 

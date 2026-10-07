@@ -20,7 +20,7 @@ const body = svc.body ? renderMarkdown(svc.body) : '';
         <h1 data-reveal class="text-[clamp(2.75rem,7vw,6.5rem)] font-semibold uppercase leading-[0.88] tracking-[-0.045em]">{svc.title}</h1>
         {svc.summary && <p data-reveal style="--i:1" class="mt-8 max-w-[46ch] text-xl leading-relaxed text-muted">{svc.summary}</p>}
         {body && <div class="prose mt-10" set:html={body} />}
-        <a href={`/?service=${encodeURIComponent(svc.slug)}#book`} class="group mt-12 inline-flex items-center gap-3 rounded-full bg-accent py-2 pl-6 pr-2 font-semibold text-accent-ink transition-transform duration-500 ease-spring active:scale-[0.98]">
+        <a href={`/book?service=${encodeURIComponent(svc.slug)}`} class="group mt-12 inline-flex items-center gap-3 rounded-full bg-accent py-2 pl-6 pr-2 font-semibold text-accent-ink transition-transform duration-500 ease-spring active:scale-[0.98]">
           {t.services.pick}
           <span class="flex size-10 items-center justify-center rounded-full bg-black/10 transition-transform duration-500 ease-spring group-hover:rotate-45"><Icon name="ph:arrow-up-right-light" class="size-5" aria-hidden="true" /></span>
         </a>
