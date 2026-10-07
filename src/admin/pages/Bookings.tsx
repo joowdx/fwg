@@ -1,10 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { useDeferredValue } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { NewBookingDialog } from '@/admin/components/NewBookingDialog';
 import { PageHeader } from '@/admin/components/Shell';
 import { StaffDot, StatusBadge } from '@/admin/components/StatusBadge';
+import { Button } from '@/admin/components/ui/button';
 import { Input } from '@/admin/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/admin/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/admin/components/ui/table';
@@ -13,6 +14,8 @@ import { api, qs } from '@/admin/lib/api';
 import { fmtDate, fmtDateTime } from '@/admin/lib/format';
 import { useStaff } from '@/admin/lib/queries';
 import { TIME_WINDOWS, type Booking } from '@/admin/lib/types';
+
+const PAGE = 50;
 
 const TABS = [
   { value: 'pending', label: 'Requests' },
@@ -29,10 +32,15 @@ export default function Bookings() {
   const q = useDeferredValue(params.get('q') ?? '');
   const navigate = useNavigate();
   const { data: team = [] } = useStaff();
-  const { data, isPending } = useQuery({
+  // Newest first, a page at a time. A short page means there is nothing more to load.
+  const list = useInfiniteQuery({
     queryKey: ['bookings', 'list', status, staff, q],
-    queryFn: () => api<Booking[]>(`/admin/bookings${qs({ status: status === 'all' ? undefined : status, staff: staff === 'any' ? undefined : staff, q })}`),
+    queryFn: ({ pageParam }) => api<Booking[]>(`/admin/bookings${qs({ status: status === 'all' ? undefined : status, staff: staff === 'any' ? undefined : staff, q, limit: PAGE, offset: pageParam })}`),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => (last.length < PAGE ? undefined : pages.length * PAGE),
   });
+  const { isPending } = list;
+  const data = list.data?.pages.flat();
   const update = (k: string, v: string) => {
     const next = new URLSearchParams(params);
     next.set(k, v);
@@ -100,6 +108,13 @@ export default function Bookings() {
           </TableBody>
         </Table>
       </div>
+      {list.hasNextPage && (
+        <div className="mt-4 flex justify-center">
+          <Button variant="outline" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>
+            {list.isFetchingNextPage ? 'Loading…' : 'Load more'}
+          </Button>
+        </div>
+      )}
     </>
   );
 }

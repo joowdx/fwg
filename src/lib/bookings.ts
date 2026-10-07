@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '../db';
+import { HttpError } from './api';
 import { TIME_WINDOWS } from '../db/schema';
 import { sendEmail } from './email';
 import { TIME_ZONE } from './format';
@@ -28,9 +29,19 @@ const addDays = (ymd: string, days: number) => {
 
 const trimmed = (max: number) => z.string().trim().max(max);
 
+// A real calendar date as YYYY-MM-DD: the regex alone lets through 2026-02-30 and 2026-12-45.
+export const ymdSchema = (message = 'Pick a date') => z.string().regex(/^\d{4}-\d{2}-\d{2}$/, message).refine((v) => {
+  const [y, m, d] = v.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10) === v;
+}, message);
+
+// List order for a booking (bookings.sort_at): its scheduled start, else midnight UTC of the preferred date.
+export const sortAt = (b: { scheduledStart: Date | null; preferredDate: string }) =>
+  b.scheduledStart?.getTime() ?? Date.parse(`${b.preferredDate}T00:00:00Z`);
+
 export const publicBookingSchema = z.object({
   serviceId: z.uuid().nullish(),
-  preferredDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a date'),
+  preferredDate: ymdSchema(),
   timeWindow: z.enum(TIME_WINDOWS),
   customerName: trimmed(120).min(2, 'Enter your name'),
   customerPhone: trimmed(40).regex(/^[+\d][\d\s().-]{6,}$/, 'Enter a valid phone number'),
@@ -53,33 +64,46 @@ export function newRef() {
   return 'FW-' + Array.from(bytes, (b) => REF_ALPHABET[b % REF_ALPHABET.length]).join('');
 }
 
-export async function logEvent(bookingId: string, type: string, actorId: string | null, data?: unknown) {
-  await db.insert(schema.bookingEvents).values({ bookingId, type, actorId, data: data ?? null });
-}
-
 type NewBooking = Omit<z.infer<typeof publicBookingSchema>, 'turnstileToken' | 'website'>;
 
-export async function createBooking(input: NewBooking, opts: { source: string; actorId: string | null }) {
+// Inserts the booking and its 'created' event in one batch. `extra` lets the admin API set the schedule, staff and
+// notes in the same write; the caller has already validated them.
+export async function createBooking(
+  input: NewBooking,
+  opts: { source: string; actorId: string | null; extra?: Partial<Pick<Booking, 'status' | 'scheduledStart' | 'scheduledEnd' | 'adminNotes'>>; staffIds?: string[] },
+) {
   const service = input.serviceId
     ? await db.query.services.findFirst({ where: eq(schema.services.id, input.serviceId) })
     : undefined;
+  // Admins may book a hidden service; the website form only offers active ones.
+  if (input.serviceId && (!service || (!service.active && opts.source === 'website'))) {
+    throw new HttpError(422, 'Validation failed', { serviceId: ['Pick one of the listed services'] });
+  }
 
-  const [booking] = await db.insert(schema.bookings).values({
-    ref: newRef(),
-    serviceId: service?.id ?? null,
-    serviceName: service?.title ?? null,
-    customerName: input.customerName,
-    customerPhone: input.customerPhone,
-    customerEmail: input.customerEmail || null,
-    address: input.address,
-    area: input.area || null,
-    notes: input.notes || null,
-    preferredDate: input.preferredDate,
-    timeWindow: input.timeWindow,
-    source: opts.source,
-  }).returning();
-
-  await logEvent(booking.id, 'created', opts.actorId, { source: opts.source });
+  const id = crypto.randomUUID();
+  const scheduledStart = opts.extra?.scheduledStart ?? null;
+  const staffIds = [...new Set(opts.staffIds ?? [])];
+  const [[booking]] = await db.batch([
+    db.insert(schema.bookings).values({
+      id,
+      ref: newRef(),
+      serviceId: service?.id ?? null,
+      serviceName: service?.title ?? null,
+      customerName: input.customerName,
+      customerPhone: input.customerPhone,
+      customerEmail: input.customerEmail || null,
+      address: input.address,
+      area: input.area || null,
+      notes: input.notes || null,
+      preferredDate: input.preferredDate,
+      timeWindow: input.timeWindow,
+      source: opts.source,
+      ...opts.extra,
+      sortAt: sortAt({ scheduledStart, preferredDate: input.preferredDate }),
+    }).returning(),
+    db.insert(schema.bookingEvents).values({ bookingId: id, type: 'created', actorId: opts.actorId, data: { source: opts.source } }),
+    ...(staffIds.length ? [db.insert(schema.bookingStaff).values(staffIds.map((userId) => ({ bookingId: id, userId })))] : []),
+  ]);
   return booking;
 }
 

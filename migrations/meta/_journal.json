@@ -15,6 +15,13 @@
       "when": 1791369668650,
       "tag": "0001_media",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1791372406222,
+      "tag": "0002_audit",
+      "breakpoints": true
     }
   ]
 }

@@ -25,7 +25,7 @@ export default function MySchedule({ me }: { me: Me }) {
   const to = new Date(from.getTime() + 28 * 864e5);
   const { data, isPending } = useQuery({
     queryKey: ['jobs', 'mine', from.toISOString()],
-    queryFn: () => api<Booking[]>(`/me/jobs${qs({ status: 'confirmed,completed', from: from.toISOString(), to: to.toISOString() })}`),
+    queryFn: () => api<Booking[]>(`/me/jobs${qs({ status: 'confirmed,completed', from: from.toISOString(), to: to.toISOString(), limit: 500 })}`),
   });
   const jobs = (data ?? []).filter((b) => b.scheduledStart);
   const days = [...new Set(jobs.map((b) => dayKey(b.scheduledStart!)))];

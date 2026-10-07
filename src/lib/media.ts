@@ -21,7 +21,10 @@ function sniff(b: Uint8Array): { type: string; ext: string } | null {
   return null;
 }
 
-export async function uploadImage(file: File, userId: string) {
+// Pixel size as reported by the uploader, used for width/height on <img>. Optional; out-of-range values are clamped.
+export type Dims = { width: number | null; height: number | null };
+
+export async function uploadImage(file: File, userId: string, dims: Dims = { width: null, height: null }) {
   if (file.size > MAX_BYTES) throw new HttpError(413, 'Photos must be under 10 MB');
   const bytes = new Uint8Array(await file.arrayBuffer());
   const kind = sniff(bytes.subarray(0, 16));
@@ -30,7 +33,7 @@ export async function uploadImage(file: File, userId: string) {
   const month = new Date().toISOString().slice(0, 7).replace('-', '/');
   const key = `${month}/${crypto.randomUUID()}.${kind.ext}`;
   await env.MEDIA.put(key, bytes, { httpMetadata: { contentType: kind.type, cacheControl: 'public, max-age=31536000, immutable' } });
-  await db.insert(media).values({ key, contentType: kind.type, size: bytes.byteLength, uploadedBy: userId });
+  await db.insert(media).values({ key, contentType: kind.type, size: bytes.byteLength, uploadedBy: userId, ...dims });
   return { url: MEDIA_PREFIX + key };
 }
 

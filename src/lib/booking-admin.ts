@@ -1,10 +1,10 @@
 // Admin and staff operations on bookings. Endpoints authorize; this module applies the rules and writes the audit log.
-import { and, desc, eq, gte, inArray, isNull, like, lt, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, ne, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '../db';
 import { BOOKING_STATUSES, TIME_WINDOWS } from '../db/schema';
 import { HttpError } from './api';
-import { notifyConfirmed, type Booking } from './bookings';
+import { createBooking, notifyConfirmed, sortAt, ymdSchema, type Booking } from './bookings';
 
 const { bookings, bookingStaff, bookingEvents, user } = schema;
 
@@ -16,7 +16,8 @@ export const listQuerySchema = z.object({
   to: z.iso.datetime({ offset: true }).optional(),
   staff: z.string().optional(),
   q: z.string().trim().max(100).optional(),
-  limit: z.coerce.number().int().min(1).max(500).default(200),
+  limit: z.coerce.number().int().min(1).max(500).default(50),
+  offset: z.coerce.number().int().min(0).default(0),
 });
 
 // A booking falls in [from, to) if its scheduled slot overlaps it, or, while unscheduled, its preferred date does.
@@ -37,7 +38,12 @@ async function attachStaff(rows: Booking[]): Promise<BookingRow[]> {
   return rows.map((r) => ({ ...r, staffIds: links.filter((l) => l.bookingId === r.id).map((l) => l.userId) }));
 }
 
-// onlyUserId restricts the list to jobs assigned to that staff member.
+// Case-insensitive substring match. instr() rather than LIKE: D1 caps LIKE patterns at 50 bytes, so long searches
+// (or a few Greek letters, at two bytes each) would fail. lower() only folds ASCII; good enough for refs and emails.
+const has = (col: SQLWrapper, term: string) => sql`instr(lower(${col}), lower(${term})) > 0`;
+
+// onlyUserId restricts the list to jobs assigned to that staff member. A date range (calendar, schedules) lists in
+// time order; otherwise the newest bookings come first, a page at a time.
 export async function listBookings(q: z.infer<typeof listQuerySchema>, onlyUserId?: string) {
   const where: (SQL | undefined)[] = [rangeFilter(q.from, q.to)];
   const statuses = q.status?.split(',').filter((s): s is Booking['status'] => (BOOKING_STATUSES as readonly string[]).includes(s));
@@ -46,22 +52,26 @@ export async function listBookings(q: z.infer<typeof listQuerySchema>, onlyUserI
   if (staffId === 'none') where.push(sql`not exists (select 1 from ${bookingStaff} where ${bookingStaff.bookingId} = ${bookings.id})`);
   else if (staffId) where.push(sql`exists (select 1 from ${bookingStaff} where ${bookingStaff.bookingId} = ${bookings.id} and ${bookingStaff.userId} = ${staffId})`);
   if (q.q) {
-    const term = `%${q.q}%`;
-    where.push(or(like(bookings.ref, term), like(bookings.customerName, term), like(bookings.customerPhone, term), like(bookings.customerEmail, term), like(bookings.address, term)));
+    const term = q.q;
+    where.push(or(has(bookings.ref, term), has(bookings.customerName, term), has(bookings.customerPhone, term), has(bookings.customerEmail, term), has(bookings.address, term)));
   }
+  const dir = q.from || q.to ? asc : desc;
   const rows = await db.select().from(bookings)
     .where(and(...where))
-    .orderBy(sql`coalesce(${bookings.scheduledStart}, unixepoch(${bookings.preferredDate}) * 1000)`, desc(bookings.createdAt))
-    .limit(q.limit);
+    .orderBy(dir(bookings.sortAt), dir(bookings.createdAt))
+    .limit(q.limit)
+    .offset(q.offset);
   return attachStaff(rows);
 }
 
 export async function getBooking(id: string, onlyUserId?: string) {
-  const row = await db.query.bookings.findFirst({ where: eq(bookings.id, id) });
-  if (!row) throw new HttpError(404, 'Booking not found');
-  const [withStaff] = await attachStaff([row]);
-  if (onlyUserId && !withStaff.staffIds.includes(onlyUserId)) throw new HttpError(404, 'Booking not found');
-  return withStaff;
+  const [[row], links] = await db.batch([
+    db.select().from(bookings).where(eq(bookings.id, id)).limit(1),
+    db.select({ userId: bookingStaff.userId }).from(bookingStaff).where(eq(bookingStaff.bookingId, id)),
+  ]);
+  const staffIds = links.map((l) => l.userId);
+  if (!row || (onlyUserId && !staffIds.includes(onlyUserId))) throw new HttpError(404, 'Booking not found');
+  return { ...row, staffIds };
 }
 
 export async function getBookingEvents(id: string) {
@@ -78,7 +88,7 @@ const instant = z.iso.datetime({ offset: true }).nullable().transform((v) => (v 
 export const bookingPatchSchema = z.object({
   status: z.enum(BOOKING_STATUSES),
   serviceId: z.uuid().nullable(),
-  preferredDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  preferredDate: ymdSchema('Enter a real date'),
   timeWindow: z.enum(TIME_WINDOWS),
   customerName: z.string().trim().min(2).max(120),
   customerPhone: z.string().trim().min(6).max(40),
@@ -90,6 +100,7 @@ export const bookingPatchSchema = z.object({
   scheduledStart: instant,
   scheduledEnd: instant,
   staffIds: z.array(z.string()).max(20),
+  allowOverlap: z.boolean(), // save even if assigned staff are already booked at that time
 }).partial();
 
 export const bookingCreateSchema = bookingPatchSchema.required({
@@ -98,15 +109,51 @@ export const bookingCreateSchema = bookingPatchSchema.required({
 
 const EDITABLE = ['serviceId', 'preferredDate', 'timeWindow', 'customerName', 'customerPhone', 'customerEmail', 'address', 'area', 'notes', 'adminNotes'] as const;
 
+function checkSchedule(start: Date | null, end: Date | null, status: Booking['status']) {
+  if ((start === null) !== (end === null)) throw new HttpError(422, 'Set both a start and an end time');
+  if (start && end && end <= start) throw new HttpError(422, 'The end time must be after the start time');
+  if (status === 'confirmed' && !start) throw new HttpError(422, 'Schedule a time before confirming');
+}
+
+// Newly assigned staff must exist and be active. Already-assigned people who were deactivated may stay on.
+async function checkStaff(ids: string[]) {
+  if (!ids.length) return;
+  const found = await db.select({ id: user.id }).from(user).where(and(inArray(user.id, ids), or(isNull(user.banned), eq(user.banned, false))));
+  if (found.length !== ids.length) throw new HttpError(422, 'Unknown or inactive team member');
+}
+
+// Confirmed bookings, other than this one, where any of these staff are already booked during [start, end).
+async function findOverlaps(id: string | null, start: Date, end: Date, staffIds: string[]) {
+  if (!staffIds.length) return [];
+  return db.select({ id: bookings.id, ref: bookings.ref, start: bookings.scheduledStart, end: bookings.scheduledEnd, staffId: user.id, staffName: user.name })
+    .from(bookings)
+    .innerJoin(bookingStaff, eq(bookingStaff.bookingId, bookings.id))
+    .innerJoin(user, eq(user.id, bookingStaff.userId))
+    .where(and(
+      eq(bookings.status, 'confirmed'),
+      ...(id ? [ne(bookings.id, id)] : []),
+      inArray(bookingStaff.userId, staffIds),
+      lt(bookings.scheduledStart, end),
+      gt(bookings.scheduledEnd, start),
+    ))
+    .orderBy(asc(bookings.scheduledStart));
+}
+
+// 409 listing the clashes; the admin UI asks, then retries with allowOverlap.
+async function checkOverlaps(id: string | null, start: Date | null, end: Date | null, staffIds: string[], status: Booking['status']) {
+  if (!start || !end || (status !== 'pending' && status !== 'confirmed')) return;
+  const clashes = await findOverlaps(id, start, end, staffIds);
+  if (!clashes.length) return;
+  const list = clashes.map((c) => `${c.staffName} (${c.ref})`).join(', ');
+  throw new HttpError(409, `Already booked at that time: ${list}`, { overlaps: clashes });
+}
+
 export async function updateBooking(id: string, patch: z.infer<typeof bookingPatchSchema>, actorId: string) {
   const before = await getBooking(id);
   const start = patch.scheduledStart !== undefined ? patch.scheduledStart : before.scheduledStart;
   const end = patch.scheduledEnd !== undefined ? patch.scheduledEnd : before.scheduledEnd;
   const status = patch.status ?? before.status;
-
-  if ((start === null) !== (end === null)) throw new HttpError(422, 'Set both a start and an end time');
-  if (start && end && end <= start) throw new HttpError(422, 'The end time must be after the start time');
-  if (status === 'confirmed' && !start) throw new HttpError(422, 'Schedule a time before confirming');
+  checkSchedule(start, end, status);
 
   const set: Partial<Booking> = { updatedAt: new Date() };
   const changed: string[] = [];
@@ -123,19 +170,19 @@ export async function updateBooking(id: string, patch: z.infer<typeof bookingPat
   }
   const rescheduled = start?.getTime() !== before.scheduledStart?.getTime() || end?.getTime() !== before.scheduledEnd?.getTime();
   if (rescheduled) Object.assign(set, { scheduledStart: start, scheduledEnd: end });
+  if (rescheduled || set.preferredDate) set.sortAt = sortAt({ scheduledStart: start, preferredDate: set.preferredDate ?? before.preferredDate });
   if (status !== before.status) set.status = status;
 
   let added: string[] = [];
   let removed: string[] = [];
+  const next = patch.staffIds ? [...new Set(patch.staffIds)] : before.staffIds;
   if (patch.staffIds) {
-    const next = [...new Set(patch.staffIds)];
-    if (next.length) {
-      const found = await db.select({ id: user.id }).from(user).where(inArray(user.id, next));
-      if (found.length !== next.length) throw new HttpError(422, 'Unknown staff member');
-    }
     added = next.filter((s) => !before.staffIds.includes(s));
     removed = before.staffIds.filter((s) => !next.includes(s));
+    await checkStaff(added);
   }
+  // Only re-check when the time, the team or the status moved, so an existing clash doesn't block unrelated edits.
+  if (!patch.allowOverlap && (rescheduled || added.length || status !== before.status)) await checkOverlaps(id, start, end, next, status);
 
   // One batch so the booking, its staff links and the audit trail change together.
   const writes = [
@@ -153,6 +200,18 @@ export async function updateBooking(id: string, patch: z.infer<typeof bookingPat
   // Email the customer when a booking becomes confirmed, or a confirmed booking moves.
   const notify = after.status === 'confirmed' && (before.status !== 'confirmed' || rescheduled);
   return { booking: after, notify: notify ? () => notifyConfirmed(after) : null };
+}
+
+// Bookings taken by phone or message. Everything is checked before the insert, which is a single batch.
+export async function createAdminBooking(input: z.infer<typeof bookingCreateSchema>, actorId: string) {
+  const { source, status = 'pending', scheduledStart = null, scheduledEnd = null, staffIds = [], adminNotes, allowOverlap, ...fields } = input;
+  const team = [...new Set(staffIds)];
+  checkSchedule(scheduledStart, scheduledEnd, status);
+  await checkStaff(team);
+  if (!allowOverlap) await checkOverlaps(null, scheduledStart, scheduledEnd, team, status);
+  const created = await createBooking(fields, { source, actorId, extra: { status, scheduledStart, scheduledEnd, adminNotes: adminNotes ?? null }, staffIds: team });
+  const booking = await getBooking(created.id);
+  return { booking, notify: status === 'confirmed' ? () => notifyConfirmed(booking) : null };
 }
 
 export async function markCompleted(id: string, actorId: string) {

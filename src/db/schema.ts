@@ -81,7 +81,7 @@ export const services = sqliteTable('services', {
   sort: integer('sort').notNull().default(0),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-}, (t) => [uniqueIndex('services_locale_slug_idx').on(t.locale, t.slug)]);
+}, (t) => [uniqueIndex('services_locale_slug_idx').on(t.locale, t.slug), index('services_list_idx').on(t.locale, t.active, t.sort)]);
 
 // Showcase photos on a service's page, in display order.
 export const servicePhotos = sqliteTable('service_photos', {
@@ -104,7 +104,7 @@ export const testimonials = sqliteTable('testimonials', {
   sort: integer('sort').notNull().default(0),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-});
+}, (t) => [index('testimonials_list_idx').on(t.locale, t.published, t.sort)]);
 
 export const faqs = sqliteTable('faqs', {
   id: id(),
@@ -115,7 +115,7 @@ export const faqs = sqliteTable('faqs', {
   sort: integer('sort').notNull().default(0),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-});
+}, (t) => [index('faqs_list_idx').on(t.locale, t.published, t.sort)]);
 
 export const posts = sqliteTable('posts', {
   id: id(),
@@ -164,9 +164,14 @@ export const bookings = sqliteTable('bookings', {
   scheduledEnd: integer('scheduled_end', { mode: 'timestamp_ms' }),
   adminNotes: text('admin_notes'),
   source: text('source').notNull().default('website'),
+  // List order, in ms: the scheduled start, else the preferred date. Every write keeps it in step (sortAt in src/lib/bookings.ts).
+  sortAt: integer('sort_at').notNull().default(0),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-}, (t) => [index('bookings_status_idx').on(t.status), index('bookings_start_idx').on(t.scheduledStart), index('bookings_preferred_idx').on(t.preferredDate)]);
+}, (t) => [
+  index('bookings_status_idx').on(t.status), index('bookings_start_idx').on(t.scheduledStart), index('bookings_preferred_idx').on(t.preferredDate),
+  index('bookings_sort_idx').on(t.sortAt),
+]);
 
 export const bookingStaff = sqliteTable('booking_staff', {
   bookingId: text('booking_id').notNull().references(() => bookings.id, { onDelete: 'cascade' }),
@@ -196,6 +201,8 @@ export const media = sqliteTable('media', {
   key: text('key').primaryKey(), // R2 object key; public URL is /media/<key>
   contentType: text('content_type').notNull(),
   size: integer('size').notNull(),
+  width: integer('width'), // pixels, as reported by the uploader; null for older uploads
+  height: integer('height'),
   uploadedBy: text('uploaded_by').references(() => user.id, { onDelete: 'set null' }),
   createdAt: createdAt(),
 }, (t) => [index('media_created_idx').on(t.createdAt)]);

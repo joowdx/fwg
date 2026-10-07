@@ -7,7 +7,7 @@ import { StaffDot, StatusBadge } from '@/admin/components/StatusBadge';
 import { Button } from '@/admin/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/admin/components/ui/card';
 import { api, qs } from '@/admin/lib/api';
-import { fmtDate, fmtTime } from '@/admin/lib/format';
+import { athensYmd, fmtDate, fmtTime } from '@/admin/lib/format';
 import { useStaff } from '@/admin/lib/queries';
 import { TIME_WINDOWS, type Booking } from '@/admin/lib/types';
 
@@ -21,7 +21,7 @@ export default function Dashboard() {
   const pending = useQuery({ queryKey: ['bookings', 'pending'], queryFn: () => api<Booking[]>(`/admin/bookings${qs({ status: 'pending' })}`) });
   const week = useQuery({
     queryKey: ['bookings', 'week', today.toISOString()],
-    queryFn: () => api<Booking[]>(`/admin/bookings${qs({ status: 'confirmed,completed', from: today.toISOString(), to: addDays(today, 7).toISOString() })}`),
+    queryFn: () => api<Booking[]>(`/admin/bookings${qs({ status: 'confirmed,completed', from: today.toISOString(), to: addDays(today, 7).toISOString(), limit: 500 })}`),
   });
   const todays = week.data?.filter((b) => b.scheduledStart && new Date(b.scheduledStart) < addDays(today, 1)) ?? [];
   const later = week.data?.filter((b) => !todays.includes(b)) ?? [];
@@ -29,7 +29,7 @@ export default function Dashboard() {
   const Row = ({ b, showDay }: { b: Booking; showDay?: boolean }) => (
     <Link to={`/bookings/${b.id}`} className="flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-accent">
       <div className="w-24 shrink-0 text-sm">
-        {b.scheduledStart ? <>{showDay && <div className="text-muted-foreground">{fmtDate(b.scheduledStart.slice(0, 10))}</div>}{fmtTime(b.scheduledStart)}</> : <span className="text-muted-foreground">{fmtDate(b.preferredDate)}</span>}
+        {b.scheduledStart ? <>{showDay && <div className="text-muted-foreground">{fmtDate(athensYmd(b.scheduledStart))}</div>}{fmtTime(b.scheduledStart)}</> : <span className="text-muted-foreground">{fmtDate(b.preferredDate)}</span>}
       </div>
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">{b.customerName}</div>

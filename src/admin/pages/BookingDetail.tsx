@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Mail, MessageCircle, Phone } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { BookingFields, type BookingDraft } from '@/admin/components/BookingFields';
@@ -34,29 +34,48 @@ export default function BookingDetail() {
   const qc = useQueryClient();
   const { data: b, isPending, error } = useQuery({ queryKey: ['bookings', 'detail', id], queryFn: () => api<Detail>(`/admin/bookings/${id}`) });
   const { data: team = [] } = useStaff();
-  const { data: services = [] } = useServices();
+  const { data: services = [], isFetched: servicesReady } = useServices();
 
   const [slot, setSlot] = useState({ start: '', end: '' });
   const [staffIds, setStaffIds] = useState<string[]>([]);
   const [draft, setDraft] = useState<BookingDraft | null>(null);
   const [adminNotes, setAdminNotes] = useState('');
+  // A save that clashed with another booking for the same staff, waiting for the admin to confirm it.
+  const [clash, setClash] = useState<{ patch: Record<string, unknown>; message: string } | null>(null);
 
-  useEffect(() => {
-    if (!b) return;
+  const seedSlot = (b: Booking) => {
     const duration = services.find((s) => s.id === b.serviceId)?.durationMin ?? 180;
     setSlot(b.scheduledStart ? { start: toLocalInput(b.scheduledStart), end: toLocalInput(b.scheduledEnd) } : suggestSlot(b, duration));
-    setStaffIds(b.staffIds);
+  };
+  const seedDraft = (b: Booking) =>
     setDraft({ serviceId: b.serviceId, preferredDate: b.preferredDate, timeWindow: b.timeWindow, customerName: b.customerName, customerPhone: b.customerPhone, customerEmail: b.customerEmail ?? '', address: b.address, area: b.area ?? '', notes: b.notes ?? '' });
+
+  // Seed the forms once per booking. Background refetches must not wipe edits in progress.
+  const seeded = useRef<string | null>(null);
+  useEffect(() => {
+    if (!b || !servicesReady || seeded.current === b.id) return;
+    seeded.current = b.id;
+    seedSlot(b);
+    setStaffIds(b.staffIds);
+    seedDraft(b);
     setAdminNotes(b.adminNotes ?? '');
-  }, [b, services]);
+  }, [b, servicesReady]);
 
   const save = useMutation({
     mutationFn: (patch: Record<string, unknown>) => api<Booking>(`/admin/bookings/${id}`, { method: 'PATCH', body: patch }),
-    onSuccess: (_, patch) => {
+    onSuccess: (row, patch) => {
       qc.invalidateQueries({ queryKey: ['bookings'] });
+      // Refresh only the parts this save touched, from what the server stored.
+      if ('scheduledStart' in patch) seedSlot(row);
+      if ('staffIds' in patch) setStaffIds(row.staffIds);
+      if ('customerName' in patch) seedDraft(row);
+      if ('adminNotes' in patch) setAdminNotes(row.adminNotes ?? '');
       toast.success(patch.status === 'confirmed' && b?.status !== 'confirmed' ? `Confirmed${b?.customerEmail ? ' and emailed the customer' : ''}` : 'Saved');
     },
-    onError: (e) => toast.error(errorText(e)),
+    onError: (e, patch) => {
+      if (e instanceof ApiError && e.status === 409 && !patch.allowOverlap) setClash({ patch, message: e.message });
+      else toast.error(errorText(e));
+    },
   });
 
   if (isPending) return <p className="text-muted-foreground">Loading…</p>;
@@ -190,6 +209,19 @@ export default function BookingDetail() {
           </Card>
         </div>
       </div>
+
+      <AlertDialog open={!!clash} onOpenChange={(o) => !o && setClash(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Double booking</AlertDialogTitle>
+            <AlertDialogDescription>{clash?.message}. Save anyway?</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Go back</AlertDialogCancel>
+            <AlertDialogAction onClick={() => clash && save.mutate({ ...clash.patch, allowOverlap: true })}>Save anyway</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -35,6 +35,13 @@ export async function parseBody<T extends z.ZodType>(ctx: APIContext, schema: T)
   return parsed.data;
 }
 
+// Query-string counterpart of parseBody: bad parameters are a 422, not a 500.
+export function parseQuery<T extends z.ZodType>(schema: T, url: URL): z.infer<T> {
+  const parsed = schema.safeParse(Object.fromEntries(url.searchParams));
+  if (!parsed.success) throw new HttpError(422, 'Validation failed', z.flattenError(parsed.error).fieldErrors);
+  return parsed.data;
+}
+
 // Wraps a handler so thrown HttpErrors become JSON responses and anything else is logged as a 500.
 export function handle(fn: (ctx: APIContext) => Promise<Response> | Response) {
   return async (ctx: APIContext) => {

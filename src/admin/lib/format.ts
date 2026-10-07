@@ -16,6 +16,9 @@ export const toLocalInput = (iso: string | null) => {
 };
 export const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : null);
 
+// The Athens calendar day of an instant, as YYYY-MM-DD. Slicing the ISO string would give the UTC day.
+export const athensYmd = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/Athens' });
+
 export const todayYmd = () => new Date().toLocaleDateString('en-CA');
 
 export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
