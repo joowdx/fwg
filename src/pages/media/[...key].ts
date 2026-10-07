@@ -16,7 +16,8 @@ export const GET: APIRoute = async ({ params, request }) => {
     if (!head) return new Response('Not found', { status: 404 });
     return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${head.size}` } });
   }
-  if (!obj) return new Response('Not found', { status: 404 });
+  // Let the edge remember misses too, so bots probing random keys don't read R2 on every request.
+  if (!obj) return new Response('Not found', { status: 404, headers: { 'Cloudflare-CDN-Cache-Control': 'public, max-age=3600' } });
 
   const headers = new Headers();
   obj.writeHttpMetadata(headers);
