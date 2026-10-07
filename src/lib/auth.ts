@@ -10,6 +10,8 @@ import { hashPassword, verifyPassword } from './password';
 
 export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
+  // Other addresses the site is served from (bare domain, workers.dev); BETTER_AUTH_URL is trusted already.
+  trustedOrigins: (env.AUTH_TRUSTED_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean),
   secret: env.BETTER_AUTH_SECRET,
   basePath: '/api/auth',
   database: drizzleAdapter(db, { provider: 'sqlite', schema }),
