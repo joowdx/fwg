@@ -42,6 +42,12 @@ export const en = {
     back: 'All posts',
     latest: 'From the blog',
   },
+  pager: {
+    label: 'Pages',
+    prev: 'Previous',
+    next: 'Next',
+    page: 'Page',
+  },
   booking: {
     stepService: 'Choose a service',
     stepWhen: 'Pick a day',

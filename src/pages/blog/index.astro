@@ -1,14 +1,20 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import Pager from '../../components/Pager.astro';
 import { en as t } from '../../content/en';
-import { getPosts, getSettings } from '../../lib/content';
+import { getPostsPage, getSettings, pageOf } from '../../lib/content';
 import { cachePublic } from '../../lib/cache';
+import { mediaDims } from '../../lib/media';
 import { formatDate } from '../../lib/format';
 
-const [s, posts] = await Promise.all([getSettings(), getPosts()]);
+const page = pageOf(Astro.url);
+if (!page) return Astro.rewrite('/404');
+const [s, { items: posts, hasNext }] = await Promise.all([getSettings(), getPostsPage(page)]);
+if (page > 1 && !posts.length) return Astro.rewrite('/404');
+const dims = await mediaDims(posts.map((p) => p.cover));
 cachePublic(Astro);
 ---
-<Layout s={s} title={t.blog.title} description={t.blog.sub}>
+<Layout s={s} title={page > 1 ? `${t.blog.title} · ${t.pager.page} ${page}` : t.blog.title} description={t.blog.sub}>
   <section class="mx-auto max-w-[1400px] px-4 pb-28 pt-16 md:px-8 md:pb-44 md:pt-24">
     <h1 data-reveal class="text-[clamp(3rem,8vw,7.5rem)] font-semibold uppercase leading-[0.88] tracking-[-0.045em]">{t.blog.title}</h1>
     <p data-reveal style="--i:1" class="mt-6 max-w-[46ch] text-lg leading-relaxed text-muted">{t.blog.sub}</p>
@@ -21,7 +27,7 @@ cachePublic(Astro);
           <li data-reveal style={`--i:${i % 6}`}>
             <a href={`/blog/${p.slug}`} class="bezel group block h-full">
               <article class="core flex h-full flex-col">
-                {p.cover && <img src={p.cover} alt={p.coverAlt ?? ''} width="600" height="400" loading="lazy" class="aspect-[3/2] w-full object-cover" />}
+                {p.cover && <img src={p.cover} alt={p.coverAlt ?? ''} {...(dims.get(p.cover) ?? { width: 600, height: 400 })} loading="lazy" decoding="async" class="aspect-[3/2] w-full object-cover" />}
                 <div class="flex flex-1 flex-col gap-3 p-6">
                   {p.publishedAt && <time datetime={p.publishedAt.toISOString()} class="text-sm text-muted">{formatDate(p.publishedAt)}</time>}
                   <h2 class="text-2xl font-semibold leading-tight tracking-tight group-hover:underline">{p.title}</h2>
@@ -33,5 +39,6 @@ cachePublic(Astro);
         ))}
       </ul>
     )}
+    <Pager t={t} path="/blog" page={page} hasNext={hasNext} class="mt-12" />
   </section>
 </Layout>

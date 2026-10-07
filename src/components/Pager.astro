@@ -1,0 +1,24 @@
+---
+// Previous/next links for a list split with ?page=N. Page 1 is the bare path, so it shares one cache entry.
+import { Icon } from 'astro-icon/components';
+import type { Copy } from '../content/en';
+interface Props { t: Copy; path: string; page: number; hasNext: boolean; class?: string }
+const { t, path, page, hasNext, class: className } = Astro.props;
+const href = (n: number) => (n === 1 ? path : `${path}?page=${n}`);
+const link = 'group inline-flex items-center gap-2 rounded-full py-3 font-semibold ring-1 ring-line transition-colors duration-500 ease-spring hover:bg-accent hover:text-accent-ink hover:ring-transparent';
+---
+{(page > 1 || hasNext) && (
+  <nav aria-label={t.pager.label} class:list={['flex flex-wrap items-center gap-3', className]}>
+    {page > 1 && (
+      <a href={href(page - 1)} rel="prev" class:list={[link, 'pl-4 pr-6']}>
+        <Icon name="ph:arrow-left-light" class="size-5" aria-hidden="true" />{t.pager.prev}
+      </a>
+    )}
+    <span class="px-2 text-sm text-muted" aria-current="page">{t.pager.page} {page}</span>
+    {hasNext && (
+      <a href={href(page + 1)} rel="next" class:list={[link, 'pl-6 pr-4']}>
+        {t.pager.next}<Icon name="ph:arrow-right-light" class="size-5" aria-hidden="true" />
+      </a>
+    )}
+  </nav>
+)}
