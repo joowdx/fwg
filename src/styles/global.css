@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "@fontsource-variable/outfit";
 
+@custom-variant dark { @media (prefers-color-scheme: dark) { &:where(:root:not([data-theme="light"]) *) { @slot; } } &:where([data-theme="dark"] *) { @slot; } }
+
 /* Theme tokens: neutral greys + electric lime. System preference by default, overridden by [data-theme]
    from the toggle. Lime is only used as a fill with black text, so it passes contrast in both themes. */
 :root {
@@ -65,6 +67,7 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 6rem;
+  scroll-padding-bottom: 7rem;
 }
 
 body {

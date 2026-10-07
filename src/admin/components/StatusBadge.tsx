@@ -5,7 +5,7 @@ const STYLES: Record<Status, string> = {
   pending: 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200',
   confirmed: 'bg-brand text-brand-ink',
   completed: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-200',
-  cancelled: 'bg-muted text-muted-foreground line-through',
+  cancelled: 'bg-neutral-300 text-neutral-950 line-through dark:bg-neutral-600 dark:text-white',
 };
 
 export function StatusBadge({ status, className }: { status: Status; className?: string }) {

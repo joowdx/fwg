@@ -15,11 +15,11 @@ const options = [
   { href: withText(site.viber, 'draft', b.messageAny), base: site.viber, param: 'draft', icon: 'ph:chat-circle-dots-light', label: t.cta.viber, ext: false },
   { href: site.phoneHref, base: undefined, param: undefined, icon: 'ph:phone-light', label: t.cta.call, ext: false },
 ];
-const field = 'w-full rounded-2xl bg-bg px-4 py-3.5 text-lg ring-1 ring-line outline-none transition-shadow focus:ring-2 focus:ring-ink user-invalid:ring-red-500';
+const field = 'w-full rounded-2xl bg-bg px-4 py-3.5 text-lg ring-1 ring-ink/25 outline-none transition-shadow focus:ring-2 focus:ring-ink user-invalid:ring-red-500';
 const label = 'mb-2 block text-sm font-medium text-muted';
 const step = 'flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.16em] text-muted';
 const num = 'flex size-7 items-center justify-center rounded-full bg-ink text-xs text-bg';
-const pill = 'cursor-pointer rounded-full px-4 py-2.5 text-sm font-medium ring-1 ring-line transition-all duration-300 ease-spring hover:ring-ink has-checked:bg-ink has-checked:text-bg has-checked:ring-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink';
+const pill = 'cursor-pointer rounded-full px-4 py-2.5 text-sm font-medium ring-1 ring-ink/25 transition-all duration-300 ease-spring hover:ring-ink has-checked:bg-ink has-checked:text-bg has-checked:ring-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink';
 ---
 <section id="book" data-msg={b.message} data-msg-any={b.messageAny} data-sending={b.sending} data-verify={b.verify} data-failed={b.failed} class="mx-auto max-w-[1400px] px-4 pb-28 md:px-8 md:pb-44">
   <div data-reveal class="bezel !rounded-[2.5rem]">

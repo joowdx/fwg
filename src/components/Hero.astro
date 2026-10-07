@@ -45,8 +45,9 @@ const marquee = services.map((x) => x.title);
   </div>
 </section>
 
-<div class="relative z-10 -mt-10 -rotate-2 overflow-hidden bg-accent py-5 text-accent-ink shadow-[0_30px_60px_-30px_rgb(0_0_0/0.5)] md:-mt-14 md:py-7">
-  <div class="marquee flex w-max gap-10">
+<div class="marquee-band relative z-10 -mt-10 -rotate-2 text-accent-ink shadow-[0_30px_60px_-30px_rgb(0_0_0/0.5)] md:-mt-14">
+  <div class="overflow-hidden bg-accent py-5 pr-28 md:py-7 md:pr-32">
+  <div class="marquee flex w-max gap-10" data-marquee>
     {[0, 1].map((dup) => (
       <ul class="flex shrink-0 items-center gap-10" aria-hidden={dup === 1 ? 'true' : undefined}>
         {marquee.map((m) => (
@@ -58,12 +59,20 @@ const marquee = services.map((x) => x.title);
       </ul>
     ))}
   </div>
+  </div>
+  <button type="button" data-marquee-toggle aria-pressed="false" aria-label="Pause scrolling services" class="absolute top-1/2 right-3 z-20 flex h-10 -translate-y-1/2 items-center rounded-full bg-[#0a0a0a] px-4 text-sm font-semibold text-white md:right-5">Pause</button>
 </div>
 
 <style>
   @media (prefers-reduced-motion: no-preference) {
     .marquee { animation: marquee 40s linear infinite; }
-    .marquee:hover { animation-play-state: paused; }
+    .marquee:hover,
+    .marquee:focus-within,
+    .marquee-band:focus-within .marquee,
+    .marquee.is-paused { animation-play-state: paused; }
+    @media (pointer: coarse) {
+      .marquee:not(.is-playing) { animation-play-state: paused; }
+    }
     .spin { animation: spin 18s linear infinite; }
     .hero-zoom { animation: zoom 1.6s cubic-bezier(0.32, 0.72, 0, 1) both; }
   }
@@ -71,3 +80,21 @@ const marquee = services.map((x) => x.title);
   @keyframes spin { to { transform: rotate(360deg); } }
   @keyframes zoom { from { transform: scale(1.12); } }
 </style>
+
+<script>
+  const band = document.querySelector('[data-marquee]');
+  const btn = document.querySelector('[data-marquee-toggle]');
+  if (band instanceof HTMLElement && btn instanceof HTMLButtonElement) {
+    let paused = matchMedia('(pointer: coarse)').matches;
+    const render = () => {
+      band.classList.toggle('is-paused', paused);
+      band.classList.toggle('is-playing', !paused);
+      btn.setAttribute('aria-pressed', String(paused));
+      btn.textContent = paused ? 'Play' : 'Pause';
+      btn.setAttribute('aria-label', paused ? 'Play scrolling services' : 'Pause scrolling services');
+    };
+    render();
+    btn.addEventListener('click', () => { paused = !paused; render(); });
+    band.addEventListener('touchstart', () => { if (!paused) { paused = true; render(); } }, { passive: true });
+  }
+</script>

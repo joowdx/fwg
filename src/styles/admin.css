@@ -83,7 +83,7 @@
 }
 
 @layer base {
-  * { @apply border-border outline-ring/50; }
+  * { @apply border-border outline-ring; }
   body { @apply bg-background text-foreground antialiased; }
 }
 
@@ -106,7 +106,7 @@
 .fc .fc-button-primary:not(:disabled).fc-button-active { color: var(--primary-foreground); }
 .fc .fc-toolbar-title { font-size: 1.125rem; font-weight: 600; }
 .fc .fw-pending { border-style: dashed; }
-.fc .fw-completed { opacity: 0.55; }
+.fc .fw-completed { text-decoration: line-through; filter: grayscale(1); }
 .fc-theme-standard .fc-list-day-cushion { background: var(--muted); }
 
 /* Markdown previews (services, blog). */

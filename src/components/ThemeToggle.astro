@@ -3,7 +3,7 @@ import { Icon } from 'astro-icon/components';
 interface Props { label: string; class?: string }
 const { label, class: cls = '' } = Astro.props;
 ---
-<button type="button" data-theme-toggle aria-label={label} class:list={['relative flex size-12 items-center justify-center rounded-full bg-accent-soft text-ink transition-transform duration-500 ease-spring active:scale-95', cls]}>
+<button type="button" data-theme-toggle aria-label={label} aria-pressed="false" class:list={['relative flex size-12 items-center justify-center rounded-full bg-accent-soft text-ink transition-transform duration-500 ease-spring active:scale-95', cls]}>
   <Icon name="ph:sun-light" class="theme-sun size-5" aria-hidden="true" />
   <Icon name="ph:moon-light" class="theme-moon size-5" aria-hidden="true" />
 </button>
@@ -22,11 +22,17 @@ const { label, class: cls = '' } = Astro.props;
   const root = document.documentElement;
   const isDark = () =>
     root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  const syncPressed = () => {
+    const pressed = String(isDark());
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => btn.setAttribute('aria-pressed', pressed));
+  };
+  syncPressed();
   document.querySelectorAll('[data-theme-toggle]').forEach((btn) =>
     btn.addEventListener('click', () => {
       const next = isDark() ? 'light' : 'dark';
       root.dataset.theme = next;
       try { localStorage.setItem('theme', next); } catch {}
+      syncPressed();
     }),
   );
 </script>

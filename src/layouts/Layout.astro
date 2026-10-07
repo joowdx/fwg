@@ -65,8 +65,9 @@ const jsonLd = {
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </head>
   <body class="font-sans">
+    <a href="#content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent-ink">Skip to content</a>
     <Chrome t={t} s={s} overlay={overlay} />
-    <main class="overflow-x-clip">
+    <main id="content" class="overflow-x-clip">
       <slot />
     </main>
     <Footer t={t} s={s} />
@@ -83,13 +84,11 @@ const jsonLd = {
         else io.observe(el);
       });
 
-      // Typing "admin" anywhere outside a form field opens the admin sign-in.
-      let typed = '';
+      // Alt+Shift+A outside a form field opens the admin sign-in. Alt changes e.key on macOS, so match e.code.
       addEventListener('keydown', (e) => {
-        const el = e.target as HTMLElement;
-        if (e.metaKey || e.ctrlKey || e.altKey || el.closest('input, textarea, select, [contenteditable]')) return;
-        typed = (typed + e.key.toLowerCase()).slice(-5);
-        if (typed === 'admin') location.assign('/admin');
+        const el = e.target;
+        if (el instanceof HTMLElement && (el.closest('input, textarea, select') || el.isContentEditable)) return;
+        if (e.code === 'KeyA' && e.altKey && e.shiftKey) location.assign('/admin');
       });
     </script>
   </body>
