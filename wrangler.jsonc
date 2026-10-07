@@ -14,8 +14,14 @@
     "SITE_URL": "https://www.filipinoworkers-greece.com",
     "BETTER_AUTH_URL": "https://www.filipinoworkers-greece.com",
     // Cloudflare's always-passes test key; replace with the real site key before launch.
-    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+    // Hostnames siteverify must report for a booking to be accepted. Never add localhost here.
+    "TURNSTILE_HOSTNAMES": "www.filipinoworkers-greece.com,filipinoworkers-greece.com",
+    // Must be on a domain onboarded to Cloudflare Email Sending.
+    "MAIL_FROM": "bookings@filipinoworkers-greece.com"
   },
+  // Transactional email (booking alerts, confirmations, staff invites). Simulated (logged) in local dev.
+  "send_email": [{ "name": "EMAIL" }],
   // Content, bookings and auth. database_id is filled in after `wrangler d1 create fwg`.
   "d1_databases": [
     {

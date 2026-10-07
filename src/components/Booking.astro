@@ -1,20 +1,29 @@
 ---
+import { env } from 'cloudflare:workers';
 import { Icon } from 'astro-icon/components';
 import type { Copy } from '../content/en';
 import type { Service } from '../lib/content';
 import type { Settings } from '../lib/settings';
+import { TIME_WINDOW_LABELS, athensToday } from '../lib/bookings';
 interface Props { t: Copy; s: Settings; services: Service[] }
-const { t, s, services: list } = Astro.props;
+const { t, s, services } = Astro.props;
+const b = t.booking;
 const site = s.contact;
 const withText = (base: string, param: string, text: string) => `${base}${base.includes('?') ? '&' : '?'}${param}=${encodeURIComponent(text)}`;
-const services = list.map((x) => x.title);
+const today = athensToday();
 const options = [
-  { href: withText(site.whatsapp, 'text', t.booking.messageAny), base: site.whatsapp, param: 'text', icon: 'ph:whatsapp-logo-light', label: t.cta.whatsapp, ext: true, primary: true },
-  { href: withText(site.viber, 'draft', t.booking.messageAny), base: site.viber, param: 'draft', icon: 'ph:chat-circle-dots-light', label: t.cta.viber, ext: false, primary: false },
-  { href: site.phoneHref, base: undefined, param: undefined, icon: 'ph:phone-light', label: t.cta.call, ext: false, primary: false },
+  { href: withText(site.whatsapp, 'text', b.messageAny), base: site.whatsapp, param: 'text', icon: 'ph:whatsapp-logo-light', label: t.cta.whatsapp, ext: true },
+  { href: withText(site.viber, 'draft', b.messageAny), base: site.viber, param: 'draft', icon: 'ph:chat-circle-dots-light', label: t.cta.viber, ext: false },
+  { href: site.phoneHref, base: undefined, param: undefined, icon: 'ph:phone-light', label: t.cta.call, ext: false },
 ];
+const field = 'w-full rounded-2xl bg-bg px-4 py-3.5 text-lg ring-1 ring-line outline-none transition-shadow focus:ring-2 focus:ring-ink user-invalid:ring-red-500';
+const label = 'mb-2 block text-sm font-medium text-muted';
+const step = 'flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.16em] text-muted';
+const num = 'flex size-7 items-center justify-center rounded-full bg-ink text-xs text-bg';
+const pill = 'cursor-pointer rounded-full px-4 py-2.5 text-sm font-medium ring-1 ring-line transition-all duration-300 ease-spring hover:ring-ink has-checked:bg-ink has-checked:text-bg has-checked:ring-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink';
 ---
-<section id="book" data-msg={t.booking.message} data-msg-any={t.booking.messageAny} class="mx-auto max-w-[1400px] px-4 pb-28 md:px-8 md:pb-44">
+<section id="book" data-msg={b.message} data-msg-any={b.messageAny} data-sending={b.sending} data-verify={b.verify} data-failed={b.failed} class="mx-auto max-w-[1400px] px-4 pb-28 md:px-8 md:pb-44">
+  <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <div data-reveal class="bezel !rounded-[2.5rem]">
     <div class="core !rounded-[calc(2.5rem-0.375rem)]">
       <div class="bg-accent px-6 py-10 text-accent-ink md:px-12 md:py-14">
@@ -22,34 +31,64 @@ const options = [
         <p class="mt-6 max-w-[48ch] text-lg leading-relaxed opacity-75">{s.home.bookingSub}</p>
       </div>
 
-      <div class="grid gap-10 p-6 md:grid-cols-[1fr_1fr] md:p-12">
-        <div>
-          <p class="flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.16em] text-muted"><span class="flex size-7 items-center justify-center rounded-full bg-ink text-xs text-bg">1</span>{t.booking.stepService}</p>
-          <ul class="mt-5 flex flex-wrap gap-2">
-            {services.map((s) => (
-              <li>
-                <button type="button" data-service={s} data-service-pick aria-pressed="false" class="rounded-full px-4 py-2.5 text-sm font-medium ring-1 ring-line transition-all duration-300 ease-spring hover:ring-ink active:scale-[0.97] aria-pressed:bg-ink aria-pressed:text-bg aria-pressed:ring-ink">{s}</button>
-              </li>
+      <form data-booking-form novalidate class="grid gap-12 p-6 md:p-12">
+        <fieldset>
+          <legend class={step}><span class={num}>1</span>{b.stepService}</legend>
+          <div class="mt-5 flex flex-wrap gap-2">
+            {services.map((svc) => (
+              <label class={pill}>
+                <input type="radio" name="serviceId" value={svc.id} data-service-pick data-title={svc.title} data-slug={svc.slug} class="sr-only" />{svc.title}
+              </label>
             ))}
-          </ul>
-          <div data-selected hidden class="mt-5 flex items-center gap-3 text-sm">
-            <span class="text-muted">{t.booking.selected}:</span><strong data-selected-name class="font-semibold"></strong>
-            <button type="button" data-clear aria-label={t.booking.clear} class="flex size-8 items-center justify-center rounded-full text-muted ring-1 ring-line hover:text-ink"><Icon name="ph:x-light" class="size-4" aria-hidden="true" /></button>
           </div>
-        </div>
+        </fieldset>
 
-        <div>
-          <p class="flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.16em] text-muted"><span class="flex size-7 items-center justify-center rounded-full bg-ink text-xs text-bg">2</span>{t.booking.stepSend}</p>
-          <div class="mt-5 grid gap-3">
-              {options.map((o) => (
-                <a href={o.href} data-msg-base={o.base} data-msg-param={o.param} {...(o.ext ? { target: '_blank', rel: 'noopener' } : {})} class:list={['group flex items-center gap-4 rounded-full p-2 pr-6 transition-all duration-500 ease-spring hover:-translate-y-0.5 active:scale-[0.98]', o.primary ? 'bg-ink text-bg' : 'ring-1 ring-line hover:ring-ink']}>
-                  <span class:list={['flex size-14 items-center justify-center rounded-full', o.primary ? 'bg-accent text-accent-ink' : 'bg-accent-soft']}><Icon name={o.icon} class="size-6" aria-hidden="true" /></span>
-                  <span class="flex-1 text-xl font-semibold">{o.label}</span>
-                  <span class="hidden text-sm opacity-60 sm:block">{site.phoneDisplay}</span>
-                  <Icon name="ph:arrow-up-right-light" class="size-5 transition-transform duration-500 ease-spring group-hover:rotate-45" aria-hidden="true" />
-                </a>
-              ))}
+        <fieldset class="grid gap-5 md:grid-cols-[minmax(0,18rem)_1fr] md:items-end">
+          <legend class={step}><span class={num}>2</span>{b.stepWhen}</legend>
+          <div class="mt-5">
+            <label for="bk-date" class={label}>{b.date}</label>
+            <input id="bk-date" name="preferredDate" type="date" required min={today} class={field} />
           </div>
+          <div role="radiogroup" aria-label={b.timeWindow} class="flex flex-wrap gap-2">
+            {Object.entries(TIME_WINDOW_LABELS).map(([value, text]) => (
+              <label class={pill}>
+                <input type="radio" name="timeWindow" value={value} checked={value === 'flexible'} class="sr-only" />{text}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend class={step}><span class={num}>3</span>{b.stepDetails}</legend>
+          <div class="mt-5 grid gap-5 md:grid-cols-2">
+            <div><label for="bk-name" class={label}>{b.name}</label><input id="bk-name" name="customerName" required minlength="2" autocomplete="name" class={field} /></div>
+            <div><label for="bk-phone" class={label}>{b.phone}</label><input id="bk-phone" name="customerPhone" type="tel" required autocomplete="tel" class={field} /></div>
+            <div><label for="bk-email" class={label}>{b.email}</label><input id="bk-email" name="customerEmail" type="email" autocomplete="email" class={field} /></div>
+            <div><label for="bk-area" class={label}>{b.area}</label><input id="bk-area" name="area" autocomplete="address-level2" class={field} /></div>
+            <div class="md:col-span-2"><label for="bk-address" class={label}>{b.address}</label><input id="bk-address" name="address" required autocomplete="street-address" class={field} /></div>
+            <div class="md:col-span-2"><label for="bk-notes" class={label}>{b.notes}</label><textarea id="bk-notes" name="notes" rows="3" placeholder={b.notesHint} class={field}></textarea></div>
+            <div class="hidden" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off" /></label></div>
+          </div>
+        </fieldset>
+
+        <div class="flex flex-col gap-5 border-t border-line pt-8 md:flex-row md:items-center md:justify-between">
+          <div data-turnstile data-sitekey={env.TURNSTILE_SITE_KEY} class="min-h-[65px]"></div>
+          <button type="submit" class="group inline-flex items-center justify-center gap-3 rounded-full bg-ink py-2 pl-7 pr-2 text-lg font-semibold text-bg transition-transform duration-500 ease-spring active:scale-[0.98] disabled:opacity-60">
+            <span data-submit-label>{b.submit}</span>
+            <span class="flex size-11 items-center justify-center rounded-full bg-accent text-accent-ink transition-transform duration-500 ease-spring group-hover:rotate-45"><Icon name="ph:arrow-up-right-light" class="size-5" aria-hidden="true" /></span>
+          </button>
+        </div>
+        <p data-form-error role="alert" class="-mt-6 hidden rounded-2xl bg-red-500/10 px-4 py-3 text-red-700 dark:text-red-300"></p>
+      </form>
+
+      <div class="border-t border-line p-6 md:px-12 md:py-10">
+        <p class="text-sm font-medium text-muted">{b.orMessage}</p>
+        <div class="mt-4 flex flex-wrap gap-3">
+          {options.map((o) => (
+            <a href={o.href} data-msg-base={o.base} data-msg-param={o.param} {...(o.ext ? { target: '_blank', rel: 'noopener' } : {})} class="inline-flex items-center gap-3 rounded-full py-2 pl-2 pr-5 font-semibold ring-1 ring-line transition-all duration-500 ease-spring hover:ring-ink active:scale-[0.98]">
+              <span class="flex size-10 items-center justify-center rounded-full bg-accent-soft"><Icon name={o.icon} class="size-5" aria-hidden="true" /></span>{o.label}
+            </a>
+          ))}
         </div>
       </div>
     </div>
