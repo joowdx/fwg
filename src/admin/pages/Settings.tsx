@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { MainPhoto } from '@/admin/components/Photos';
@@ -29,7 +29,7 @@ export default function Settings() {
   if (isPending || !data) return <p className="text-muted-foreground">Loading…</p>;
   return (
     <>
-      <PageHeader title="Website settings" />
+      <PageHeader title="Website settings"><ClearCache /></PageHeader>
       <Tabs defaultValue="contact">
         <TabsList className="mb-4 flex-wrap">
           <TabsTrigger value="contact">Contact</TabsTrigger>
@@ -43,6 +43,20 @@ export default function Settings() {
         <TabsContent value="seo"><SeoForm value={data.seo} /></TabsContent>
       </Tabs>
     </>
+  );
+}
+
+// Public pages are cached at the edge for a day. Saves purge it already; this is for after a deploy.
+function ClearCache() {
+  const clear = useMutation({
+    mutationFn: () => api('/admin/cache', { method: 'POST' }),
+    onSuccess: () => toast.success('Site cache cleared. Visitors get fresh pages now.'),
+    onError: (e) => toast.error(errorText(e)),
+  });
+  return (
+    <Button variant="outline" onClick={() => clear.mutate()} disabled={clear.isPending}>
+      <RefreshCw /> {clear.isPending ? 'Clearing…' : 'Clear site cache'}
+    </Button>
   );
 }
 

@@ -1,4 +1,4 @@
-// Booking form: service preselect (from [data-service] links or ?service=slug), Turnstile, and submit to /api/bookings.
+// Booking form: service preselect (from [data-service] links or ?service=slug), date limits, lazy Turnstile, and submit to /api/bookings.
 declare global {
   interface Window {
     turnstile?: {
@@ -42,10 +42,17 @@ if (section && form) {
   const slug = new URLSearchParams(location.search).get('service');
   if (slug) pick((p) => p.dataset.slug === slug);
 
-  // Turnstile loads async with render=explicit; render once it is ready.
+  // The date limits are set here, not in the cached HTML, so they move with the calendar. Same rule as the server.
+  const athens = (days = 0) => new Date(Date.now() + days * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Europe/Athens' });
+  const date = form.querySelector<HTMLInputElement>('#bk-date')!;
+  date.min = athens();
+  date.max = athens(180);
+
+  // Turnstile's script loads only once the form is near the screen or gets focus, so other pages stay light.
   const holder = form.querySelector<HTMLElement>('[data-turnstile]')!;
   let token = '';
   let widgetId: string | undefined;
+  let loading = false;
   const renderWidget = () => {
     if (!window.turnstile) return void setTimeout(renderWidget, 200);
     widgetId = window.turnstile.render(holder, {
@@ -57,33 +64,71 @@ if (section && form) {
       'error-callback': () => { token = ''; },
     });
   };
-  renderWidget();
+  const loadTurnstile = () => {
+    if (loading) return;
+    loading = true;
+    observer.disconnect();
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.onload = renderWidget;
+    document.head.appendChild(script);
+  };
+  const observer = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && loadTurnstile(), { rootMargin: '400px' });
+  observer.observe(form);
+  form.addEventListener('focusin', loadTurnstile, { once: true });
 
   const showError = (msg: string | null) => {
-    errorBox.textContent = msg ?? '';
     errorBox.classList.toggle('hidden', !msg);
+    // Set the text after the box is visible so screen readers announce the alert.
+    requestAnimationFrame(() => { errorBox.textContent = msg ?? ''; });
   };
+  // Shows server field errors next to their controls, linked with aria-describedby. Returns the controls it marked.
   const setFieldErrors = (errors: Record<string, string[] | undefined>) => {
     form.querySelectorAll<HTMLElement>('[data-field-error]').forEach((el) => el.remove());
     form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+    form.querySelectorAll('[aria-describedby^="bk-err-"]').forEach((el) => el.removeAttribute('aria-describedby'));
+    const marked: HTMLElement[] = [];
     for (const [name, msgs] of Object.entries(errors)) {
-      const input = form.elements.namedItem(name);
-      if (!(input instanceof HTMLElement) || !msgs?.length) continue;
-      input.setAttribute('aria-invalid', 'true');
+      const item = form.elements.namedItem(name);
+      // Radio groups (service, time window) come back as a RadioNodeList; their error goes under the whole group.
+      const controls = item instanceof RadioNodeList
+        ? [...item].filter((el): el is HTMLInputElement => el instanceof HTMLInputElement)
+        : item instanceof HTMLElement ? [item] : [];
+      if (!controls.length || !msgs?.length) continue;
       const p = document.createElement('p');
+      p.id = `bk-err-${name}`;
       p.dataset.fieldError = '';
       p.className = 'mt-2 text-sm text-red-600 dark:text-red-400';
       p.textContent = msgs[0];
-      input.insertAdjacentElement('afterend', p);
+      for (const c of controls) {
+        c.setAttribute('aria-invalid', 'true');
+        c.setAttribute('aria-describedby', p.id);
+      }
+      if (item instanceof RadioNodeList) {
+        const group = controls[0].closest<HTMLElement>('[role=radiogroup]');
+        if (group) group.insertAdjacentElement('afterend', p);
+        else controls[0].closest('fieldset')?.appendChild(p);
+      } else {
+        controls[0].insertAdjacentElement('afterend', p);
+      }
+      marked.push(controls.find((c) => (c as HTMLInputElement).checked) ?? controls[0]);
     }
+    return marked;
   };
+  // Focus the first marked control in page order, so keyboard and screen reader users land on the problem.
+  const focusFirst = (els: HTMLElement[]) =>
+    els.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))[0]?.focus();
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     showError(null);
     setFieldErrors({});
     if (!form.reportValidity()) return;
-    if (!token) return showError(t.verify!);
+    if (!token) {
+      loadTurnstile();
+      return showError(t.verify!);
+    }
 
     const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
     submit.disabled = true;
@@ -99,7 +144,8 @@ if (section && form) {
         location.assign(`/book/thanks?ref=${encodeURIComponent(body.ref ?? '')}`);
         return;
       }
-      if (res.status === 422 && body.details) setFieldErrors(body.details);
+      const marked = res.status === 422 && body.details ? setFieldErrors(body.details) : [];
+      if (marked.length) focusFirst(marked);
       else showError(body.error ?? t.failed!);
     } catch {
       showError(t.failed!);

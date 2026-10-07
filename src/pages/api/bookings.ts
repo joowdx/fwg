@@ -1,16 +1,18 @@
 // Public booking requests from the website form.
 import { background, handle, HttpError, json, parseBody } from '../../lib/api';
 import { createBooking, newRef, notifyNewBooking, publicBookingSchema } from '../../lib/bookings';
-import { rateLimit } from '../../lib/rate-limit';
+import { pruneRateLimits, rateLimit } from '../../lib/rate-limit';
 import { verifyTurnstile } from '../../lib/turnstile';
 
 export const POST = handle(async (ctx) => {
   const ip = ctx.request.headers.get('CF-Connecting-IP');
-  if (!(await rateLimit(`booking:${ip ?? 'unknown'}`, 5, 60 * 60))) {
+  // Validate first, so fixing a typo in the form doesn't use up an attempt.
+  const { turnstileToken, website, ...input } = await parseBody(ctx, publicBookingSchema);
+  await background(ctx, pruneRateLimits());
+  if (!(await rateLimit(`booking:${ip ?? 'unknown'}`, 10, 60 * 60))) {
     throw new HttpError(429, 'Too many booking requests. Please call or message us instead.');
   }
 
-  const { turnstileToken, website, ...input } = await parseBody(ctx, publicBookingSchema);
   // Bots that fill the honeypot get a normal-looking reply so they have nothing to adapt to.
   if (website) return json({ ref: newRef() }, { status: 201 });
   if (!(await verifyTurnstile(turnstileToken, 'booking', ip))) {

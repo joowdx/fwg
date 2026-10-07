@@ -93,4 +93,4 @@ Ask before running any of these: they create paid resources or change production
    npm run deploy
    ```
 
-Later deploys: run `npm run db:migrate:remote` if there are new migrations, then `npm run deploy`.
+Later deploys: run `npm run db:migrate:remote` if there are new migrations, then `npm run deploy`. After every deploy, open admin Settings and press **Clear site cache**: public pages stay cached at the edge for a day, so without it visitors keep getting pages rendered by the old code.

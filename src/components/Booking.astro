@@ -4,13 +4,12 @@ import { Icon } from 'astro-icon/components';
 import type { Copy } from '../content/en';
 import type { Service } from '../lib/content';
 import type { Settings } from '../lib/settings';
-import { TIME_WINDOW_LABELS, athensToday } from '../lib/bookings';
+import { TIME_WINDOW_LABELS } from '../lib/bookings';
 interface Props { t: Copy; s: Settings; services: Service[] }
 const { t, s, services } = Astro.props;
 const b = t.booking;
 const site = s.contact;
 const withText = (base: string, param: string, text: string) => `${base}${base.includes('?') ? '&' : '?'}${param}=${encodeURIComponent(text)}`;
-const today = athensToday();
 const options = [
   { href: withText(site.whatsapp, 'text', b.messageAny), base: site.whatsapp, param: 'text', icon: 'ph:whatsapp-logo-light', label: t.cta.whatsapp, ext: true },
   { href: withText(site.viber, 'draft', b.messageAny), base: site.viber, param: 'draft', icon: 'ph:chat-circle-dots-light', label: t.cta.viber, ext: false },
@@ -23,7 +22,6 @@ const num = 'flex size-7 items-center justify-center rounded-full bg-ink text-xs
 const pill = 'cursor-pointer rounded-full px-4 py-2.5 text-sm font-medium ring-1 ring-line transition-all duration-300 ease-spring hover:ring-ink has-checked:bg-ink has-checked:text-bg has-checked:ring-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink';
 ---
 <section id="book" data-msg={b.message} data-msg-any={b.messageAny} data-sending={b.sending} data-verify={b.verify} data-failed={b.failed} class="mx-auto max-w-[1400px] px-4 pb-28 md:px-8 md:pb-44">
-  <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <div data-reveal class="bezel !rounded-[2.5rem]">
     <div class="core !rounded-[calc(2.5rem-0.375rem)]">
       <div class="bg-accent px-6 py-10 text-accent-ink md:px-12 md:py-14">
@@ -47,7 +45,7 @@ const pill = 'cursor-pointer rounded-full px-4 py-2.5 text-sm font-medium ring-1
           <legend class={step}><span class={num}>2</span>{b.stepWhen}</legend>
           <div class="mt-5">
             <label for="bk-date" class={label}>{b.date}</label>
-            <input id="bk-date" name="preferredDate" type="date" required min={today} class={field} />
+            <input id="bk-date" name="preferredDate" type="date" required class={field} />
           </div>
           <div role="radiogroup" aria-label={b.timeWindow} class="flex flex-wrap gap-2">
             {Object.entries(TIME_WINDOW_LABELS).map(([value, text]) => (
@@ -62,7 +60,7 @@ const pill = 'cursor-pointer rounded-full px-4 py-2.5 text-sm font-medium ring-1
           <legend class={step}><span class={num}>3</span>{b.stepDetails}</legend>
           <div class="mt-5 grid gap-5 md:grid-cols-2">
             <div><label for="bk-name" class={label}>{b.name}</label><input id="bk-name" name="customerName" required minlength="2" autocomplete="name" class={field} /></div>
-            <div><label for="bk-phone" class={label}>{b.phone}</label><input id="bk-phone" name="customerPhone" type="tel" required autocomplete="tel" class={field} /></div>
+            <div><label for="bk-phone" class={label}>{b.phone}</label><input id="bk-phone" name="customerPhone" type="tel" required pattern="[+\d][\d\s\(\)\.\-]{6,}" autocomplete="tel" class={field} /></div>
             <div><label for="bk-email" class={label}>{b.email}</label><input id="bk-email" name="customerEmail" type="email" autocomplete="email" class={field} /></div>
             <div><label for="bk-area" class={label}>{b.area}</label><input id="bk-area" name="area" autocomplete="address-level2" class={field} /></div>
             <div class="md:col-span-2"><label for="bk-address" class={label}>{b.address}</label><input id="bk-address" name="address" required autocomplete="street-address" class={field} /></div>
