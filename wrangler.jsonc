@@ -1,8 +1,38 @@
-// Cloudflare Workers static assets: serves the Astro build output. No server code.
+// Astro on Workers: public site + admin SPA + JSON API in one Worker.
+// Secrets (BETTER_AUTH_SECRET, TURNSTILE_SECRET_KEY) go in .dev.vars locally and `wrangler secret put` in production.
 {
+  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "fwg",
-  "compatibility_date": "2026-10-01",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-10-07",
+  "compatibility_flags": ["nodejs_compat"],
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    "binding": "ASSETS"
+  },
+  "vars": {
+    "SITE_URL": "https://www.filipinoworkers-greece.com",
+    "BETTER_AUTH_URL": "https://www.filipinoworkers-greece.com",
+    // Cloudflare's always-passes test key; replace with the real site key before launch.
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
+  },
+  // Content, bookings and auth. database_id is filled in after `wrangler d1 create fwg`.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "fwg",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Images uploaded from the admin, served through /media/[...key].
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "fwg-media"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "traces": { "enabled": true }
   }
 }
