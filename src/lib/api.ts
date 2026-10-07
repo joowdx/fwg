@@ -47,3 +47,9 @@ export function handle(fn: (ctx: APIContext) => Promise<Response> | Response) {
     }
   };
 }
+
+// Runs work after the response when deployed; awaits it locally where there is no execution context.
+export async function background(ctx: APIContext, work: Promise<unknown>) {
+  if (ctx.locals.cfContext) ctx.locals.cfContext.waitUntil(work);
+  else await work;
+}
