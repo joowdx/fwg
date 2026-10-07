@@ -44,7 +44,7 @@ export default function Bookings() {
     <>
       <PageHeader title="Bookings"><NewBookingDialog /></PageHeader>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Tabs value={status} onValueChange={(v) => update('status', v)}>
+        <Tabs value={status} onValueChange={(v) => update('status', v)} className="max-w-full overflow-x-auto">
           <TabsList>{TABS.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>)}</TabsList>
         </Tabs>
         <Select value={staff} onValueChange={(v) => update('staff', v)}>
