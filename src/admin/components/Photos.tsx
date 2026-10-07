@@ -36,7 +36,7 @@ function useUploader(onUploaded: (urls: string[]) => void) {
   return { busy, open: () => input.current?.click(), drop, picker };
 }
 
-export function MainPhoto({ url, onChange }: { url: string | null; onChange: (url: string | null) => void }) {
+export function MainPhoto({ url, onChange, describedBy }: { url: string | null; onChange: (url: string | null) => void; describedBy?: string }) {
   const up = useUploader(([first]) => onChange(first));
   return (
     <div className="grid gap-2" {...up.drop}>
@@ -44,14 +44,14 @@ export function MainPhoto({ url, onChange }: { url: string | null; onChange: (ur
       {url ? (
         <img src={url} alt="" className="aspect-[4/3] w-full rounded-md object-cover" />
       ) : (
-        <button type="button" onClick={up.open} className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed text-sm text-muted-foreground hover:bg-muted/50">
+        <button type="button" onClick={up.open} aria-invalid={describedBy ? true : undefined} aria-describedby={describedBy} className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed text-sm text-muted-foreground hover:bg-muted/50">
           {up.busy ? <Loader2 className="size-5 animate-spin" /> : <ImagePlus className="size-5" />}
           {up.busy ? 'Uploading…' : 'Add a photo'}
         </button>
       )}
       {url && (
         <div className="flex gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={up.open} disabled={!!up.busy}>{up.busy ? 'Uploading…' : 'Replace'}</Button>
+          <Button type="button" variant="outline" size="sm" onClick={up.open} disabled={!!up.busy} aria-invalid={describedBy ? true : undefined} aria-describedby={describedBy}>{up.busy ? 'Uploading…' : 'Replace'}</Button>
           <Button type="button" variant="ghost" size="sm" onClick={() => onChange(null)}>Remove</Button>
         </div>
       )}
@@ -88,10 +88,10 @@ export function Gallery({ photos, onChange }: { photos: Photo[]; onChange: (phot
                 <img src={p.url} alt="" className="aspect-[4/3] w-full rounded-md object-cover" />
                 <div className="absolute inset-x-2 bottom-2 flex justify-between">
                   <div className="flex gap-1">
-                    <Button type="button" size="icon" variant="secondary" className="size-8" aria-label="Move earlier" disabled={i === 0} onClick={() => move(i, -1)}><ArrowLeft /></Button>
-                    <Button type="button" size="icon" variant="secondary" className="size-8" aria-label="Move later" disabled={i === photos.length - 1} onClick={() => move(i, 1)}><ArrowRight /></Button>
+                    <Button type="button" size="icon-lg" variant="secondary" aria-label={`Move photo ${i + 1} earlier`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowLeft /></Button>
+                    <Button type="button" size="icon-lg" variant="secondary" aria-label={`Move photo ${i + 1} later`} disabled={i === photos.length - 1} onClick={() => move(i, 1)}><ArrowRight /></Button>
                   </div>
-                  <Button type="button" size="icon" variant="secondary" className="size-8" aria-label="Remove photo" onClick={() => onChange(photos.filter((_, j) => j !== i))}><Trash2 /></Button>
+                  <Button type="button" size="icon-lg" variant="secondary" aria-label={`Remove photo ${i + 1}`} onClick={() => onChange(photos.filter((_, j) => j !== i))}><Trash2 /></Button>
                 </div>
               </div>
               <Input value={p.alt ?? ''} onChange={(e) => set(i, { alt: e.target.value || null })} placeholder="What's in the photo?" aria-label={`Description for photo ${i + 1}`} className="h-8 text-sm" />

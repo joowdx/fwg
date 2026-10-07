@@ -92,7 +92,7 @@ export default function BookingDetail() {
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">{b.customerName}</h1>
+            <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight">{b.customerName}</h1>
             <StatusBadge status={b.status} />
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -147,8 +147,8 @@ export default function BookingDetail() {
                   <Button key={h} type="button" size="sm" variant="outline" onClick={() => setSlot({ ...slot, end: addMinutes(slot.start, h * 60) })}>{h} h</Button>
                 ))}
               </div>
-              <div className="grid gap-2">
-                <Label>Team</Label>
+              <fieldset className="grid min-w-0 gap-2 border-0 p-0">
+                <legend className="text-sm font-medium">Team</legend>
                 {active.length === 0 && <p className="text-sm text-muted-foreground">No team members yet. <Link to="/staff" className="underline">Invite someone</Link>.</p>}
                 <div className="grid gap-2 sm:grid-cols-2">
                   {active.map((t) => (
@@ -160,7 +160,7 @@ export default function BookingDetail() {
                     </label>
                   ))}
                 </div>
-              </div>
+              </fieldset>
               <div className="flex gap-2">
                 <Button onClick={() => save.mutate(schedule)} disabled={!scheduleDirty || save.isPending} variant={b.status === 'pending' ? 'outline' : 'default'}>Save schedule</Button>
                 {b.scheduledStart && b.status === 'pending' && (
@@ -190,7 +190,8 @@ export default function BookingDetail() {
           <Card>
             <CardHeader><CardTitle>Internal notes</CardTitle><CardDescription>Only admins see these.</CardDescription></CardHeader>
             <CardContent className="grid gap-3">
-              <Textarea rows={4} value={adminNotes} onChange={(e) => setAdminNotes(e.target.value)} />
+              <Label htmlFor="admin-notes" className="sr-only">Internal notes</Label>
+              <Textarea id="admin-notes" rows={4} value={adminNotes} onChange={(e) => setAdminNotes(e.target.value)} />
               <Button size="sm" variant="outline" className="justify-self-start" disabled={adminNotes === (b.adminNotes ?? '') || save.isPending} onClick={() => save.mutate({ adminNotes })}>Save notes</Button>
             </CardContent>
           </Card>

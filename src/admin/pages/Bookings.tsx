@@ -56,7 +56,7 @@ export default function Bookings() {
           <TabsList>{TABS.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>)}</TabsList>
         </Tabs>
         <Select value={staff} onValueChange={(v) => update('staff', v)}>
-          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-44" aria-label="Filter by staff"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="any">Anyone</SelectItem>
             <SelectItem value="none">Unassigned</SelectItem>
@@ -65,7 +65,7 @@ export default function Bookings() {
         </Select>
         <div className="relative min-w-52 flex-1">
           <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-          <Input placeholder="Name, phone, ref, address" className="pl-8" defaultValue={params.get('q') ?? ''} onChange={(e) => update('q', e.target.value)} />
+          <Input aria-label="Search bookings" placeholder="Name, phone, ref, address" className="pl-8" defaultValue={params.get('q') ?? ''} onChange={(e) => update('q', e.target.value)} />
         </div>
       </div>
 

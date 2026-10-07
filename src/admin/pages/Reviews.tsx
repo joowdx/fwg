@@ -1,6 +1,7 @@
 import { Plus, Star } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
+import { FieldError } from '@/admin/components/FieldError';
 import { OrderedList } from '@/admin/components/OrderedList';
 import { PageHeader } from '@/admin/components/Shell';
 import { Badge } from '@/admin/components/ui/badge';
@@ -39,8 +40,8 @@ export default function Reviews() {
               {!r.published && <Badge variant="outline">Hidden</Badge>}
             </div>
             <div className="mt-3 flex flex-wrap gap-4 text-sm">
-              <label className="flex items-center gap-2"><Switch checked={r.published} onCheckedChange={(published) => list.patch({ id: r.id, published })} /> Show</label>
-              <label className="flex items-center gap-2"><Switch checked={r.featured} onCheckedChange={(featured) => list.patch({ id: r.id, featured })} /> On home page</label>
+              <label className="flex items-center gap-2"><Switch checked={r.published} onCheckedChange={(published) => list.patch({ id: r.id, published })} aria-label={`Publish ${r.name}`} /> Show</label>
+              <label className="flex items-center gap-2"><Switch checked={r.featured} onCheckedChange={(featured) => list.patch({ id: r.id, featured })} aria-label={`Show ${r.name} on the home page`} /> On home page</label>
             </div>
           </div>
         )}
@@ -69,7 +70,8 @@ function ReviewDialog({ review, onClose, save, pending }: {
       toast.error(errorText(err));
     }
   };
-  const err = (k: string) => errors[k]?.[0] && <p className="text-sm text-destructive">{errors[k][0]}</p>;
+  const message = (k: string) => errors[k]?.[0];
+  const described = (k: string) => (message(k) ? { 'aria-invalid': true as const, 'aria-describedby': `${k}-error` } : {});
   return (
     <Dialog open={!!review} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent>
@@ -77,14 +79,14 @@ function ReviewDialog({ review, onClose, save, pending }: {
         <form id="review-form" key={r?.id ?? 'new'} onSubmit={submit} className="grid gap-4">
           <div className="grid gap-1.5">
             <Label htmlFor="r-quote">What they said</Label>
-            <Textarea id="r-quote" name="quote" rows={4} required minLength={5} maxLength={1500} defaultValue={r?.quote} />
-            {err('quote')}
+            <Textarea id="r-quote" name="quote" rows={4} required minLength={5} maxLength={1500} defaultValue={r?.quote} {...described('quote')} />
+            <FieldError id="quote-error">{message('quote')}</FieldError>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="r-name">Name</Label>
-              <Input id="r-name" name="name" required maxLength={80} defaultValue={r?.name} placeholder="e.g. Maria K." />
-              {err('name')}
+              <Input id="r-name" name="name" required maxLength={80} defaultValue={r?.name} placeholder="e.g. Maria K." {...described('name')} />
+              <FieldError id="name-error">{message('name')}</FieldError>
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="r-role">Who they are</Label>

@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
+import { FieldError } from '@/admin/components/FieldError';
 import { MarkdownEditor } from '@/admin/components/MarkdownEditor';
 import { MainPhoto } from '@/admin/components/Photos';
 import { PageHeader } from '@/admin/components/Shell';
@@ -85,7 +86,8 @@ function PostForm({ post }: { post: Post | null }) {
       publishedAt: fromLocalInput(date),
     });
   };
-  const err = (k: string) => errors[k]?.[0] && <p className="text-sm text-destructive">{errors[k][0]}</p>;
+  const message = (k: string) => errors[k]?.[0];
+  const described = (k: string) => (message(k) ? { 'aria-invalid': true as const, 'aria-describedby': `${k}-error` } : {});
 
   return (
     <>
@@ -100,30 +102,30 @@ function PostForm({ post }: { post: Post | null }) {
               <div className="grid gap-1.5">
                 <Label htmlFor="p-title">Title</Label>
                 <Input id="p-title" required minLength={2} maxLength={140} value={title} placeholder="e.g. 5 tips for a spotless kitchen"
-                  onChange={(e) => { setTitle(e.target.value); if (!slugTouched) setSlug(slugify(e.target.value)); }} />
-                {err('title')}
+                  onChange={(e) => { setTitle(e.target.value); if (!slugTouched) setSlug(slugify(e.target.value)); }} {...described('title')} />
+                <FieldError id="title-error">{message('title')}</FieldError>
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="p-slug">Web address</Label>
                 <div className="flex items-center rounded-md border bg-muted/40 pl-3 text-sm text-muted-foreground focus-within:ring-2 focus-within:ring-ring">
                   /blog/
                   <input id="p-slug" required value={slug} onChange={(e) => { setSlugTouched(true); setSlug(slugify(e.target.value)); }}
-                    className="h-9 min-w-0 flex-1 bg-transparent pr-3 text-foreground outline-none" />
+                    className="h-9 min-w-0 flex-1 bg-transparent pr-3 text-foreground outline-none" {...described('slug')} />
                 </div>
-                {err('slug')}
+                <FieldError id="slug-error">{message('slug')}</FieldError>
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="p-excerpt">Short summary</Label>
-                <Textarea id="p-excerpt" name="excerpt" rows={2} maxLength={300} defaultValue={post?.excerpt} placeholder="Shown on the blog list and in search results." />
-                {err('excerpt')}
+                <Textarea id="p-excerpt" name="excerpt" rows={2} maxLength={300} defaultValue={post?.excerpt} placeholder="Shown on the blog list and in search results." {...described('excerpt')} />
+                <FieldError id="excerpt-error">{message('excerpt')}</FieldError>
               </div>
             </CardContent>
           </Card>
           <Card>
             <CardHeader><CardTitle>Article</CardTitle></CardHeader>
             <CardContent>
-              <MarkdownEditor value={body} onChange={setBody} rows={22} placeholder={'Write the post here.\n\n## Headings start with ##\n- Lists start with a dash'} />
-              {err('body')}
+              <MarkdownEditor id="p-body" value={body} onChange={setBody} rows={22} placeholder={'Write the post here.\n\n## Headings start with ##\n- Lists start with a dash'} invalid={!!message('body')} describedBy={message('body') ? 'body-error' : undefined} />
+              <FieldError id="body-error">{message('body')}</FieldError>
             </CardContent>
           </Card>
         </div>
@@ -137,21 +139,21 @@ function PostForm({ post }: { post: Post | null }) {
               </label>
               <div className="grid gap-1.5">
                 <Label htmlFor="p-date">Date shown on the post</Label>
-                <Input id="p-date" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} />
+                <Input id="p-date" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} {...described('publishedAt')} />
                 <p className="text-xs text-muted-foreground">Leave empty to use the moment you publish.</p>
-                {err('publishedAt')}
+                <FieldError id="publishedAt-error">{message('publishedAt')}</FieldError>
               </div>
             </CardContent>
           </Card>
           <Card>
             <CardHeader><CardTitle>Cover photo</CardTitle></CardHeader>
             <CardContent className="grid gap-3">
-              <MainPhoto url={cover} onChange={changeCover} />
+              <MainPhoto url={cover} onChange={changeCover} describedBy={message('cover') ? 'cover-error' : undefined} />
               <div className="grid gap-1.5">
                 <Label htmlFor="p-alt">Describe the photo</Label>
                 <Input id="p-alt" name="coverAlt" defaultValue={post?.coverAlt ?? ''} placeholder="For screen readers and search engines" />
               </div>
-              {err('cover')}
+              <FieldError id="cover-error">{message('cover')}</FieldError>
             </CardContent>
           </Card>
           <div className="flex flex-wrap justify-between gap-2">

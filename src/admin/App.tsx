@@ -30,6 +30,54 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: (n, err) => n < 2 && !(err as { status?: number }).status, refetchOnWindowFocus: true } },
 });
 
+function adminPageName(pathname: string, role?: string) {
+  if (pathname === '/login') return 'Sign in';
+  if (pathname === '/forgot') return 'Reset password';
+  if (pathname === '/set-password') return 'Set password';
+  if (pathname === '/') return role === 'staff' ? 'My jobs' : 'Dashboard';
+  if (pathname === '/schedule') return 'My jobs';
+  if (pathname.startsWith('/jobs/')) return 'Job';
+  if (pathname === '/profile') return 'Profile';
+  if (pathname === '/bookings') return 'Bookings';
+  if (pathname.startsWith('/bookings/')) return 'Booking';
+  if (pathname === '/calendar') return 'Calendar';
+  if (pathname === '/staff') return 'Team';
+  if (pathname === '/services/new') return 'New service';
+  if (pathname === '/services') return 'Services';
+  if (pathname.startsWith('/services/')) return 'Service';
+  if (pathname === '/reviews') return 'Reviews';
+  if (pathname === '/faqs') return 'FAQ';
+  if (pathname === '/posts/new') return 'New post';
+  if (pathname === '/posts') return 'Blog';
+  if (pathname.startsWith('/posts/')) return 'Post';
+  if (pathname === '/settings') return 'Website settings';
+  return 'Admin';
+}
+
+// One place for the document title and moving focus to the page heading after each navigation.
+function AdminRouteAnnouncer() {
+  const { pathname } = useLocation();
+  const { data } = authClient.useSession();
+  const role = (data?.user as { role?: string } | undefined)?.role;
+
+  useEffect(() => {
+    document.title = `${adminPageName(pathname, role)} · Admin · Filipino Workers`;
+    const focusHeading = () => {
+      const h1 = document.querySelector('main h1');
+      if (!(h1 instanceof HTMLElement)) return false;
+      h1.tabIndex = -1;
+      h1.focus();
+      return true;
+    };
+    if (focusHeading()) return;
+    const obs = new MutationObserver(() => { if (focusHeading()) obs.disconnect(); });
+    obs.observe(document.body, { childList: true, subtree: true });
+    return () => obs.disconnect();
+  }, [pathname, role]);
+
+  return null;
+}
+
 function Guard({ children, admin }: { children: (me: Me) => ReactNode; admin?: boolean }) {
   const { data, isPending, refetch } = authClient.useSession();
   const location = useLocation();
@@ -51,6 +99,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <BrowserRouter basename="/admin">
+          <AdminRouteAnnouncer />
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/forgot" element={<Forgot />} />

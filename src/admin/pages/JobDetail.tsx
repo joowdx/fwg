@@ -27,7 +27,7 @@ export default function JobDetail() {
     <div className="mx-auto max-w-2xl">
       <Link to="/" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> My jobs</Link>
       <div className="mb-6 flex items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{job.serviceName ?? 'Cleaning'}</h1>
+        <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight">{job.serviceName ?? 'Cleaning'}</h1>
         <StatusBadge status={job.status} />
       </div>
       <Card className="mb-4">

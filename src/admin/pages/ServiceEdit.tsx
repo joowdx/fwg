@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
+import { FieldError } from '@/admin/components/FieldError';
 import { MarkdownEditor } from '@/admin/components/MarkdownEditor';
 import { Gallery, MainPhoto, type Photo } from '@/admin/components/Photos';
 import { PageHeader } from '@/admin/components/Shell';
@@ -87,7 +88,8 @@ function ServiceForm({ service }: { service: Service | null }) {
       durationMin: hours ? Math.round(hours * 60) : null,
     });
   };
-  const err = (k: string) => errors[k]?.[0] && <p className="text-sm text-destructive">{errors[k][0]}</p>;
+  const message = (k: string) => errors[k]?.[0];
+  const described = (k: string) => (message(k) ? { 'aria-invalid': true as const, 'aria-describedby': `${k}-error` } : {});
 
   return (
     <>
@@ -102,22 +104,22 @@ function ServiceForm({ service }: { service: Service | null }) {
               <div className="grid gap-1.5">
                 <Label htmlFor="s-title">Name</Label>
                 <Input id="s-title" required minLength={2} maxLength={80} value={title} placeholder="e.g. Deep cleaning"
-                  onChange={(e) => { setTitle(e.target.value); if (!slugTouched) setSlug(slugify(e.target.value)); }} />
-                {err('title')}
+                  onChange={(e) => { setTitle(e.target.value); if (!slugTouched) setSlug(slugify(e.target.value)); }} {...described('title')} />
+                <FieldError id="title-error">{message('title')}</FieldError>
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="s-slug">Web address</Label>
                 <div className="flex items-center rounded-md border bg-muted/40 pl-3 text-sm text-muted-foreground focus-within:ring-2 focus-within:ring-ring">
                   /services/
                   <input id="s-slug" required value={slug} onChange={(e) => { setSlugTouched(true); setSlug(slugify(e.target.value)); }}
-                    className="h-9 min-w-0 flex-1 bg-transparent pr-3 text-foreground outline-none" />
+                    className="h-9 min-w-0 flex-1 bg-transparent pr-3 text-foreground outline-none" {...described('slug')} />
                 </div>
-                {err('slug')}
+                <FieldError id="slug-error">{message('slug')}</FieldError>
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="s-summary">Short description</Label>
-                <Textarea id="s-summary" name="summary" rows={2} maxLength={300} defaultValue={service?.summary} placeholder="One or two sentences shown on the cards." />
-                {err('summary')}
+                <Textarea id="s-summary" name="summary" rows={2} maxLength={300} defaultValue={service?.summary} placeholder="One or two sentences shown on the cards." {...described('summary')} />
+                <FieldError id="summary-error">{message('summary')}</FieldError>
               </div>
             </CardContent>
           </Card>

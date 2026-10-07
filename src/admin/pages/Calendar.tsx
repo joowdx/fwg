@@ -93,7 +93,7 @@ export default function Calendar() {
     <>
       <PageHeader title="Calendar">
         <Select value={staff} onValueChange={setStaff}>
-          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-44" aria-label="Filter by staff"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="any">Everyone</SelectItem>
             <SelectItem value="none">Unassigned</SelectItem>

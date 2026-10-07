@@ -3,13 +3,14 @@ import { marked } from 'marked';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/admin/components/ui/button';
+import { Label } from '@/admin/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/admin/components/ui/tabs';
 import { Textarea } from '@/admin/components/ui/textarea';
 import { errorText } from '@/admin/lib/api';
 import { uploadImage } from '@/admin/lib/upload';
 
 // Markdown textarea with a small toolbar, photo upload into the text, and a rendered preview.
-export function MarkdownEditor({ value, onChange, rows = 16, placeholder }: { value: string; onChange: (v: string) => void; rows?: number; placeholder?: string }) {
+export function MarkdownEditor({ value, onChange, rows = 16, placeholder, id = 'md-body', invalid = false, describedBy }: { value: string; onChange: (v: string) => void; rows?: number; placeholder?: string; id?: string; invalid?: boolean; describedBy?: string }) {
   const area = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -67,7 +68,9 @@ export function MarkdownEditor({ value, onChange, rows = 16, placeholder }: { va
         </div>
       </div>
       <TabsContent value="write">
-        <Textarea ref={area} rows={rows} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="font-mono text-sm"
+        <Label htmlFor={id} className="sr-only">Content</Label>
+        <Textarea ref={area} id={id} rows={rows} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="font-mono text-sm"
+          aria-invalid={invalid || undefined} aria-describedby={describedBy}
           onDrop={(e) => { const f = e.dataTransfer.files[0]; if (f?.type.startsWith('image/')) { e.preventDefault(); insertPhoto(f); } }} />
         <p className="mt-2 text-xs text-muted-foreground">Markdown: ## heading, **bold**, - list. Drop a photo into the text to add it.</p>
       </TabsContent>

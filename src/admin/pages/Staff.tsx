@@ -18,6 +18,10 @@ import { useStaff } from '@/admin/lib/queries';
 import type { StaffMember } from '@/admin/lib/types';
 
 const COLORS = ['#c6f432', '#60a5fa', '#f472b6', '#fbbf24', '#34d399', '#a78bfa', '#fb923c', '#22d3ee'];
+const COLOR_NAMES: Record<string, string> = {
+  '#c6f432': 'Lime', '#60a5fa': 'Blue', '#f472b6': 'Pink', '#fbbf24': 'Amber',
+  '#34d399': 'Green', '#a78bfa': 'Purple', '#fb923c': 'Orange', '#22d3ee': 'Cyan',
+};
 
 type Editing = { mode: 'new' } | { mode: 'edit'; member: StaffMember } | null;
 
@@ -107,7 +111,8 @@ export default function Staff({ me }: { me: Me }) {
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-2">
-            <Input readOnly value={invite?.link ?? ''} onFocus={(e) => e.target.select()} />
+            <Label htmlFor="invite-link" className="sr-only">Invite link</Label>
+            <Input id="invite-link" readOnly value={invite?.link ?? ''} onFocus={(e) => e.target.select()} />
             <Button variant="outline" size="icon" aria-label="Copy link" onClick={() => { navigator.clipboard.writeText(invite!.link); toast.success('Copied'); }}><Copy /></Button>
           </div>
         </DialogContent>
@@ -158,24 +163,24 @@ function MemberDialog({ editing, me, onClose, onSaved }: { editing: NonNullable<
           {!m && <div className="grid gap-1.5"><Label htmlFor="m-email">Email</Label><Input id="m-email" name="email" type="email" required /></div>}
           <div className="grid gap-1.5"><Label htmlFor="m-phone">Phone</Label><Input id="m-phone" name="phone" type="tel" defaultValue={m?.phone ?? ''} /></div>
           <div className="grid gap-1.5">
-            <Label>Role</Label>
+            <Label htmlFor="m-role">Role</Label>
             <Select value={role} onValueChange={(v) => setRole(v as 'admin' | 'staff')} disabled={m?.id === me.id}>
-              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="m-role" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="staff">Staff: sees their own jobs</SelectItem>
                 <SelectItem value="admin">Admin: manages everything</SelectItem>
               </SelectContent>
             </Select>
           </div>
-          <div className="grid gap-1.5">
-            <Label>Calendar colour</Label>
+          <fieldset className="grid min-w-0 gap-1.5 border-0 p-0">
+            <legend className="text-sm font-medium">Calendar colour</legend>
             <div className="flex flex-wrap gap-2">
               {COLORS.map((c) => (
-                <button key={c} type="button" aria-label={c} aria-pressed={color === c} onClick={() => setColor(c)}
+                <button key={c} type="button" aria-label={COLOR_NAMES[c] ?? 'Colour'} aria-pressed={color === c} onClick={() => setColor(c)}
                   className="size-8 rounded-full ring-offset-2 ring-offset-background aria-pressed:ring-2 aria-pressed:ring-foreground" style={{ background: c }} />
               ))}
             </div>
-          </div>
+          </fieldset>
         </form>
         <DialogFooter>
           <Button type="submit" form="member" disabled={save.isPending}>{save.isPending ? 'Saving…' : m ? 'Save' : 'Send invite'}</Button>

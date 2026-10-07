@@ -46,9 +46,9 @@ export function NewBookingDialog() {
         </DialogHeader>
         <form id="new-booking" onSubmit={submit} className="grid gap-4">
           <div className="grid gap-1.5 sm:w-1/2">
-            <Label>Came in by</Label>
+            <Label htmlFor="nb-source">Came in by</Label>
             <Select value={source} onValueChange={setSource}>
-              <SelectTrigger className="w-full capitalize"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="nb-source" className="w-full capitalize"><SelectValue /></SelectTrigger>
               <SelectContent>{SOURCES.map((s) => <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>)}</SelectContent>
             </Select>
           </div>

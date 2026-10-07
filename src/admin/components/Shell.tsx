@@ -33,18 +33,20 @@ function Nav({ me, onNavigate }: { me: Me; onNavigate?: () => void }) {
         <img src="/favicon.png" alt="" className="size-7 rounded-full" />
         Filipino Workers
       </a>
-      {items.map(({ to, label, icon: Icon, end }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={end}
-          onClick={onNavigate}
-          className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-accent', isActive && 'bg-accent')}
-        >
-          <Icon className="size-4" />
-          {label}
-        </NavLink>
-      ))}
+      <nav aria-label="Main" className="flex flex-col gap-1">
+        {items.map(({ to, label, icon: Icon, end }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            onClick={onNavigate}
+            className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-accent', isActive && 'bg-accent')}
+          >
+            <Icon className="size-4" />
+            {label}
+          </NavLink>
+        ))}
+      </nav>
       <div className="mt-auto space-y-1 border-t pt-3">
         <NavLink to="/profile" onClick={onNavigate} className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-accent', isActive && 'bg-accent')}>
           <UserRound className="size-4" />
@@ -63,6 +65,7 @@ export default function Shell({ me, children }: { me: Me; children: ReactNode })
   const [open, setOpen] = useState(false);
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
+      <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground">Skip to content</a>
       <aside className="sticky top-0 hidden h-dvh border-r bg-sidebar md:block">
         <Nav me={me} />
       </aside>
@@ -78,7 +81,7 @@ export default function Shell({ me, children }: { me: Me; children: ReactNode })
         </Sheet>
         <span className="font-semibold">Filipino Workers</span>
       </header>
-      <main className="min-w-0 p-4 md:p-8">{children}</main>
+      <main id="content" className="min-w-0 p-4 md:p-8">{children}</main>
     </div>
   );
 }
@@ -86,7 +89,7 @@ export default function Shell({ me, children }: { me: Me; children: ReactNode })
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight">{title}</h1>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
   );

@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
+import { FieldError } from '@/admin/components/FieldError';
 import { OrderedList } from '@/admin/components/OrderedList';
 import { PageHeader } from '@/admin/components/Shell';
 import { Badge } from '@/admin/components/ui/badge';
@@ -26,7 +27,7 @@ export default function Faqs() {
           <div className={q.published ? '' : 'opacity-60'}>
             <p className="font-medium">{q.question} {!q.published && <Badge variant="outline" className="ml-1 align-middle">Hidden</Badge>}</p>
             <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{q.answer}</p>
-            <label className="mt-3 flex items-center gap-2 text-sm"><Switch checked={q.published} onCheckedChange={(published) => list.patch({ id: q.id, published })} /> Show</label>
+            <label className="mt-3 flex items-center gap-2 text-sm"><Switch checked={q.published} onCheckedChange={(published) => list.patch({ id: q.id, published })} aria-label={`Publish ${q.question}`} /> Show</label>
           </div>
         )}
       </OrderedList>
@@ -53,7 +54,8 @@ function FaqDialog({ faq, onClose, save, pending }: {
       toast.error(errorText(err));
     }
   };
-  const err = (k: string) => errors[k]?.[0] && <p className="text-sm text-destructive">{errors[k][0]}</p>;
+  const message = (k: string) => errors[k]?.[0];
+  const described = (k: string) => (message(k) ? { 'aria-invalid': true as const, 'aria-describedby': `${k}-error` } : {});
   return (
     <Dialog open={!!faq} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent>
@@ -61,13 +63,13 @@ function FaqDialog({ faq, onClose, save, pending }: {
         <form id="faq-form" key={q?.id ?? 'new'} onSubmit={submit} className="grid gap-4">
           <div className="grid gap-1.5">
             <Label htmlFor="q-question">Question</Label>
-            <Input id="q-question" name="question" required minLength={5} maxLength={200} defaultValue={q?.question} placeholder="e.g. Do you bring your own products?" />
-            {err('question')}
+            <Input id="q-question" name="question" required minLength={5} maxLength={200} defaultValue={q?.question} placeholder="e.g. Do you bring your own products?" {...described('question')} />
+            <FieldError id="question-error">{message('question')}</FieldError>
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="q-answer">Answer</Label>
-            <Textarea id="q-answer" name="answer" rows={5} required minLength={2} maxLength={2000} defaultValue={q?.answer} />
-            {err('answer')}
+            <Textarea id="q-answer" name="answer" rows={5} required minLength={2} maxLength={2000} defaultValue={q?.answer} {...described('answer')} />
+            <FieldError id="answer-error">{message('answer')}</FieldError>
           </div>
         </form>
         <DialogFooter>

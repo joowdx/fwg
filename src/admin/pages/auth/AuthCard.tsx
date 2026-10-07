@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/adm
 
 export function AuthCard({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
-    <div className="grid min-h-dvh place-items-center bg-muted/40 p-4">
+    <main className="grid min-h-dvh place-items-center bg-muted/40 p-4">
       <div className="w-full max-w-sm">
         <a href="/" className="mb-6 flex items-center justify-center gap-2 font-semibold">
           <img src="/favicon.png" alt="" className="size-8 rounded-full" />
@@ -11,13 +11,13 @@ export function AuthCard({ title, description, children }: { title: string; desc
         </a>
         <Card>
           <CardHeader>
-            <CardTitle className="text-xl">{title}</CardTitle>
+            <CardTitle as="h1" tabIndex={-1} className="text-xl">{title}</CardTitle>
             {description && <CardDescription>{description}</CardDescription>}
           </CardHeader>
           <CardContent>{children}</CardContent>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }
 
