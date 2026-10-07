@@ -37,7 +37,8 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 30,
     updateAge: 60 * 60 * 24,
-    cookieCache: { enabled: true, maxAge: 60 * 5 },
+    // No cookie cache: role and ban changes must apply on the next request, and one D1 read per request is cheap here.
+    cookieCache: { enabled: false },
   },
   plugins: [admin({ defaultRole: 'staff', adminRoles: ['admin'] })],
 });

@@ -25,7 +25,7 @@ export default function Staff({ me }: { me: Me }) {
   const { data: team = [], isPending } = useStaff();
   const qc = useQueryClient();
   const [editing, setEditing] = useState<Editing>(null);
-  const [link, setLink] = useState<string | null>(null);
+  const [invite, setInvite] = useState<{ link: string; emailed: boolean } | null>(null);
   const done = (msg: string) => { qc.invalidateQueries({ queryKey: ['staff'] }); toast.success(msg); };
 
   const patch = useMutation({
@@ -33,9 +33,14 @@ export default function Staff({ me }: { me: Me }) {
     onSuccess: () => done('Saved'),
     onError: (e) => toast.error(errorText(e)),
   });
-  const invite = useMutation({
-    mutationFn: (id: string) => api<{ link: string }>(`/admin/staff/${id}/invite`, { method: 'POST' }),
-    onSuccess: (r) => { setLink(r.link); done('Invite emailed'); },
+  const resend = useMutation({
+    mutationFn: (id: string) => api<{ link: string; emailed: boolean }>(`/admin/staff/${id}/invite`, { method: 'POST' }),
+    onSuccess: (r) => {
+      setInvite(r);
+      qc.invalidateQueries({ queryKey: ['staff'] });
+      if (r.emailed) toast.success('Invite emailed');
+      else toast.error('Email failed — copy the link');
+    },
     onError: (e) => toast.error(errorText(e)),
   });
 
@@ -72,7 +77,7 @@ export default function Staff({ me }: { me: Me }) {
                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${t.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onSelect={() => setEditing({ mode: 'edit', member: t })}>Edit</DropdownMenuItem>
-                      {t.active && <DropdownMenuItem onSelect={() => invite.mutate(t.id)}>{t.hasPassword ? 'Send password reset' : 'Resend invite'}</DropdownMenuItem>}
+                      {t.active && <DropdownMenuItem onSelect={() => resend.mutate(t.id)}>{t.hasPassword ? 'Send password reset' : 'Resend invite'}</DropdownMenuItem>}
                       {t.id !== me.id && (
                         <>
                           <DropdownMenuSeparator />
@@ -91,17 +96,19 @@ export default function Staff({ me }: { me: Me }) {
       </div>
       <p className="mt-3 text-sm text-muted-foreground">Deactivated members are signed out and can't sign in. Their past jobs stay on record.</p>
 
-      {editing && <MemberDialog editing={editing} me={me} onClose={() => setEditing(null)} onSaved={(l) => { setEditing(null); qc.invalidateQueries({ queryKey: ['staff'] }); if (l) setLink(l); }} />}
+      {editing && <MemberDialog editing={editing} me={me} onClose={() => setEditing(null)} onSaved={(r) => { setEditing(null); qc.invalidateQueries({ queryKey: ['staff'] }); if (r) setInvite(r); }} />}
 
-      <Dialog open={!!link} onOpenChange={(o) => !o && setLink(null)}>
+      <Dialog open={!!invite} onOpenChange={(o) => !o && setInvite(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Invite sent</DialogTitle>
-            <DialogDescription>We emailed the link. You can also send it by WhatsApp. It works for 3 days.</DialogDescription>
+            <DialogTitle>{invite?.emailed === false ? 'Email failed' : 'Invite sent'}</DialogTitle>
+            <DialogDescription>
+              {invite?.emailed === false ? 'The email did not go out. Copy the link and send it by WhatsApp.' : 'We emailed the link. You can also send it by WhatsApp.'} It works for 3 days.
+            </DialogDescription>
           </DialogHeader>
           <div className="flex gap-2">
-            <Input readOnly value={link ?? ''} onFocus={(e) => e.target.select()} />
-            <Button variant="outline" size="icon" aria-label="Copy link" onClick={() => { navigator.clipboard.writeText(link!); toast.success('Copied'); }}><Copy /></Button>
+            <Input readOnly value={invite?.link ?? ''} onFocus={(e) => e.target.select()} />
+            <Button variant="outline" size="icon" aria-label="Copy link" onClick={() => { navigator.clipboard.writeText(invite!.link); toast.success('Copied'); }}><Copy /></Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -109,7 +116,7 @@ export default function Staff({ me }: { me: Me }) {
   );
 }
 
-function MemberDialog({ editing, me, onClose, onSaved }: { editing: NonNullable<Editing>; me: Me; onClose: () => void; onSaved: (link?: string) => void }) {
+function MemberDialog({ editing, me, onClose, onSaved }: { editing: NonNullable<Editing>; me: Me; onClose: () => void; onSaved: (invite?: { link: string; emailed: boolean }) => void }) {
   const m = editing.mode === 'edit' ? editing.member : null;
   const [color, setColor] = useState(m?.color ?? COLORS[1]);
   const [role, setRole] = useState<'admin' | 'staff'>(m?.role ?? 'staff');
@@ -117,13 +124,18 @@ function MemberDialog({ editing, me, onClose, onSaved }: { editing: NonNullable<
     mutationFn: async (body: Record<string, unknown>) => {
       if (!m) {
         // The server emails the invite and returns the link so it can also go out by WhatsApp.
-        const created = await api<StaffMember & { inviteLink: string }>('/admin/staff', { body });
-        return created.inviteLink;
+        const created = await api<StaffMember & { inviteLink: string; emailed: boolean }>('/admin/staff', { body });
+        return { link: created.inviteLink, emailed: created.emailed };
       }
       await api(`/admin/staff/${m.id}`, { method: 'PATCH', body });
       return undefined;
     },
-    onSuccess: (link) => { toast.success(m ? 'Saved' : 'Invite emailed'); onSaved(link); },
+    onSuccess: (r) => {
+      if (!r) toast.success('Saved');
+      else if (r.emailed) toast.success('Invite emailed');
+      else toast.error('Email failed — copy the link');
+      onSaved(r);
+    },
     onError: (e) => toast.error(errorText(e)),
   });
   const submit = (e: FormEvent<HTMLFormElement>) => {

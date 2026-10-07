@@ -24,8 +24,17 @@ const mediaIn = (text: string) => text.match(/\/media\/[\w./-]+/g) ?? [];
 export default function PostEdit() {
   const { id } = useParams();
   const isNew = id === 'new';
-  const { data, isPending } = useQuery({ queryKey: ['posts', id], queryFn: () => api<Post>(`/admin/posts/${id}`), enabled: !isNew });
+  const { data, isPending, error, refetch, isFetching } = useQuery({ queryKey: ['posts', id], queryFn: () => api<Post>(`/admin/posts/${id}`), enabled: !isNew });
   if (!isNew && isPending) return <p className="text-muted-foreground">Loading…</p>;
+  // Never fall through to an empty form: saving it would create a new post instead of editing this one.
+  if (!isNew && (error || !data)) {
+    return (
+      <div className="grid justify-items-start gap-3">
+        <p className="text-destructive">{errorText(error)}</p>
+        <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>Try again</Button>
+      </div>
+    );
+  }
   return <PostForm key={id} post={isNew ? null : data!} />;
 }
 

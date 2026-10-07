@@ -16,7 +16,8 @@ const toHtml = (text: string) =>
     .replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}">${u}</a>`)
     .replace(/\n/g, '<br>')}</div>`;
 
-export async function sendEmail(mail: Mail) {
+// Resolves to whether the message was accepted for delivery; it never throws.
+export async function sendEmail(mail: Mail): Promise<boolean> {
   try {
     await env.EMAIL.send({
       from: { email: env.MAIL_FROM, name: 'Filipino Workers' },
@@ -26,8 +27,10 @@ export async function sendEmail(mail: Mail) {
       html: toHtml(mail.text),
       ...(mail.replyTo ? { replyTo: mail.replyTo } : {}),
     });
+    return true;
   } catch (err) {
     // Email is a notification, never the record: log and carry on so the booking or invite still succeeds.
     console.error(JSON.stringify({ msg: 'email send failed', subject: mail.subject, error: String(err) }));
+    return false;
   }
 }

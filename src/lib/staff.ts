@@ -1,6 +1,6 @@
 // Team members (admins and staff). Invites reuse Better Auth's reset-password token, so accepting one is a password reset.
 import { env } from 'cloudflare:workers';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, like } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '../db';
 import { HttpError } from './api';
@@ -38,6 +38,8 @@ export async function listStaff() {
 export async function sendInvite(userId: string) {
   const u = await db.query.user.findFirst({ where: eq(user.id, userId) });
   if (!u) throw new HttpError(404, 'Team member not found');
+  // A new invite replaces any earlier one, so an old link that leaked can't still set the password.
+  await db.delete(verification).where(and(eq(verification.value, u.id), like(verification.identifier, 'reset-password:%')));
   const token = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18)))).replace(/\+/g, '-').replace(/\//g, '_');
   await db.insert(verification).values({
     id: crypto.randomUUID(),
@@ -48,12 +50,12 @@ export async function sendInvite(userId: string) {
     updatedAt: new Date(),
   });
   const link = new URL(`/admin/set-password?token=${token}`, env.SITE_URL).href;
-  await sendEmail({
+  const emailed = await sendEmail({
     to: u.email,
     subject: "You're invited to Filipino Workers",
     text: `Hi ${u.name},\n\nYou have been added to the Filipino Workers team. Set your password here (the link works for 3 days):\n${link}\n\nAfter that, sign in at ${new URL('/admin', env.SITE_URL).href} to see your jobs.`,
   });
-  return link;
+  return { link, emailed };
 }
 
 export async function createStaff(input: z.infer<typeof staffCreateSchema>) {
@@ -71,7 +73,8 @@ export async function createStaff(input: z.infer<typeof staffCreateSchema>) {
     createdAt: new Date(),
     updatedAt: new Date(),
   }).returning();
-  return { ...row, inviteLink: await sendInvite(row.id) };
+  const invite = await sendInvite(row.id);
+  return { ...row, inviteLink: invite.link, emailed: invite.emailed };
 }
 
 export async function updateStaff(id: string, patch: z.infer<typeof staffPatchSchema>, actorId: string) {
@@ -79,10 +82,11 @@ export async function updateStaff(id: string, patch: z.infer<typeof staffPatchSc
     throw new HttpError(422, "You can't deactivate or demote yourself");
   }
   const { active, ...rest } = patch;
+  const prev = patch.role ? await db.query.user.findFirst({ where: eq(user.id, id), columns: { role: true } }) : undefined;
   const set = { ...rest, updatedAt: new Date(), ...(active !== undefined ? { banned: !active, banReason: active ? null : 'Deactivated' } : {}) };
   const [row] = await db.update(user).set(set).where(eq(user.id, id)).returning();
   if (!row) throw new HttpError(404, 'Team member not found');
-  // Deactivation signs them out everywhere.
-  if (active === false) await db.delete(session).where(eq(session.userId, id));
+  // Deactivation and role changes sign them out everywhere, so the next request runs with the new rights.
+  if (active === false || (prev && prev.role !== patch.role)) await db.delete(session).where(eq(session.userId, id));
   return row;
 }

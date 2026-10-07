@@ -22,8 +22,17 @@ const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ
 export default function ServiceEdit() {
   const { id } = useParams();
   const isNew = id === 'new';
-  const { data, isPending } = useQuery({ queryKey: ['services', id], queryFn: () => api<Service>(`/admin/services/${id}`), enabled: !isNew });
+  const { data, isPending, error, refetch, isFetching } = useQuery({ queryKey: ['services', id], queryFn: () => api<Service>(`/admin/services/${id}`), enabled: !isNew });
   if (!isNew && isPending) return <p className="text-muted-foreground">Loading…</p>;
+  // Never fall through to an empty form: saving it would create a new service instead of editing this one.
+  if (!isNew && (error || !data)) {
+    return (
+      <div className="grid justify-items-start gap-3">
+        <p className="text-destructive">{errorText(error)}</p>
+        <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>Try again</Button>
+      </div>
+    );
+  }
   return <ServiceForm key={id} service={isNew ? null : data!} />;
 }
 
