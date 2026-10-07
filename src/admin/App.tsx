@@ -27,7 +27,7 @@ const JobDetail = lazy(() => import('@/admin/pages/JobDetail'));
 const Profile = lazy(() => import('@/admin/pages/Profile'));
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: (n, err) => n < 2 && !(err as { status?: number }).status, refetchOnWindowFocus: true } },
+  defaultOptions: { queries: { retry: (n, err) => n < 2 && !(err as { status?: number }).status, refetchOnWindowFocus: true, staleTime: 30_000 } },
 });
 
 function adminPageName(pathname: string, role?: string) {

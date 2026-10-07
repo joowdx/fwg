@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "../admin";
 @import "@fontsource-variable/outfit";
 
 @custom-variant dark { @media (prefers-color-scheme: dark) { &:where(:root:not([data-theme="light"]) *) { @slot; } } &:where([data-theme="dark"] *) { @slot; } }
