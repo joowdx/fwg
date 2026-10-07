@@ -1,10 +1,17 @@
-import { asc } from 'drizzle-orm';
-import { db, schema } from '../../../db';
-import { handle, json, requireUser } from '../../../lib/api';
+import { handle, json, parseBody, requireUser } from '../../../../lib/api';
+import { purgeContent } from '../../../../lib/cache';
+import { createService, listServices, serviceSchema } from '../../../../lib/services-admin';
 
-// Service options for booking forms. Full CRUD comes with the content screens.
+// Admins get full rows for the services screen; staff only need options for booking forms.
 export const GET = handle(async (ctx) => {
-  requireUser(ctx);
-  return json(await db.select({ id: schema.services.id, title: schema.services.title, active: schema.services.active, durationMin: schema.services.durationMin })
-    .from(schema.services).orderBy(asc(schema.services.sort)));
+  const me = requireUser(ctx);
+  const rows = await listServices();
+  return json(me.role === 'admin' ? rows : rows.map(({ id, title, active, durationMin }) => ({ id, title, active, durationMin })));
+});
+
+export const POST = handle(async (ctx) => {
+  requireUser(ctx, 'admin');
+  const row = await createService(await parseBody(ctx, serviceSchema));
+  await purgeContent(ctx);
+  return json(row, { status: 201 });
 });

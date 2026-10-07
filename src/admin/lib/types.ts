@@ -47,3 +47,17 @@ export interface StaffMember {
 }
 
 export interface ServiceOption { id: string; title: string; active: boolean; durationMin: number | null }
+
+export interface Service {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  body: string;
+  image: string | null;
+  imageAlt: string | null;
+  featured: boolean;
+  active: boolean;
+  durationMin: number | null;
+  sort: number;
+}
