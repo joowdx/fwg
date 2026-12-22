@@ -37,7 +37,7 @@
     "@types/react-dom": "^19.3.0",
     "astro": "^7.3.5",
     "astro-icon": "^1.2.0",
-    "better-auth": "^1.7.7",
+    "better-auth": "^1.7.16",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cn": "^0.4.0",
